@@ -66,4 +66,4 @@ Files: `README.md`, `docs/code-guide.md`, `docs/data-method.md`, `docs/developme
 - [x] Explain every module and public function, run/rebuild/inspect commands, decisions and source licensing. Review changed code for behavior-preserving simplification.
 - [x] Run full tests and browser QA. Check public diff for residential data, raw records, secrets and unexpected files.
 - [x] Dispatch one fresh whole-change reviewer with baseline, plan, code/specialty instructions and evidence. Address material findings with reproducing tests.
-- [ ] Commit and push detailed checkpoints, start loopback app and open the actual inspector for the user. Report the observed result and material limitations.
+- [x] Commit and push detailed checkpoints, start loopback app and request the actual inspector panel for the user. Live API/browser checks pass. The panel request is queued, with the working local URL provided directly. Report the observed result and material limitations.

@@ -22,6 +22,8 @@ Open **http://127.0.0.1:8765** in your browser. The launcher can use the Codex a
 
 The service binds only to loopback. Stop a foreground run with Ctrl+C. There is no cloud deployment or API key. The server uses Python's standard library. Leaflet 1.9.4 renders the map. Public basemap tiles require Internet access. Private journeys use local graph/evidence by default, with explicit optional external-tile opt-in. Attribution remains visible with tiles off.
 
+If the service is already running, open the URL instead of starting another copy. The background run started for this inspection records its process ID in `.local/server.pid` and output in `.local/server.stdout.log` / `.local/server.stderr.log`. These local operational files are ignored by Git.
+
 ## Inspect the first journeys
 
 1. Choose **Central Square to the Esplanade** in the day scenario. The route follows the represented Mass Ave / Harvard Bridge access and connected ramp to a ground park path.

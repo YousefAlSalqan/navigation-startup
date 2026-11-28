@@ -1,0 +1,3 @@
+# Import-only OSM PBF parser. The app server itself uses Python's standard library.
+# Exact environment versions and downloaded source hashes enter the build manifest.
+osmium==4.3.2

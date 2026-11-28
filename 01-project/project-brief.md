@@ -1,14 +1,18 @@
 # Proposed project idea
 
-**Recommendation: test verified station guidance for people arriving in an unfamiliar city.** Start with a small Boston transit corridor and one institutional distribution partner. Treat the broader navigation vision as a set of expansion options.
+**Current proposed MVP: safety-aware walking routes, a distinct guidance interface, and assistance in selected Boston stations.** The founder has also required street preferences influenced by user familiarity. Start within a small Boston launch area and test newcomer journeys. Treat the broader navigation vision as a set of expansion options.
 
 Status: proposed direction for discussion. Implementation has not started. This document does not select a permanent brand, application framework, cloud provider, or software delivery date.
+
+The [routing technology inspection](../02-research/routing-technology-inspection.md) records the later requirements, provider restrictions, release-pinned evidence, and three synthetic live API observations. Reported-crime inclusion, familiarity inputs, acceptable extra travel, and time-dependent behavior remain open decisions.
 
 ## The problem
 
 A newcomer can have a valid trip itinerary and still choose the wrong station entrance, platform, branch train, transfer passage, or exit. The useful intervention occurs at that decision point. It shows the exact cue to look for, explains the next action, and helps recover when the traveler is uncertain.
 
 Existing products already provide substantial help. The hypothesis to test is that carefully verified, station-specific guidance measurably improves first-time journey completion beyond the best available incumbent. A larger destination label alone is unlikely to support a company.
+
+The walking component should generate routes using environmental evidence and a bounded personal familiarity cost. Street attributes and access rules remain independent of whether the user knows an area. Time in the city is a possible initial preference signal, not proof of familiarity with individual streets. The routing and interface must explain measurable tradeoffs without claiming a demonstrated reduction in harm.
 
 ## First user and first buyer
 
@@ -20,7 +24,7 @@ A recurring institutional cohort could support recurring revenue even though an 
 
 ## The first experience to test
 
-1. Open a partner-provided journey link before travel. See the destination, journey steps, verification date, and relevant service notices.
+1. Open a partner-provided journey link or enter a destination within the launch area. Compare routes under the supported environmental and familiarity preferences, with extra travel and data confidence visible.
 2. At a station decision point, see one short action and the local sign or branch cue to match. Keep the official destination token when translating the surrounding explanation.
 3. Confirm a recognizable landmark or station state when location is uncertain. Offer a clear recovery path when the expected cue is missing.
 4. Continue viewing the saved journey after losing connectivity. Distinguish cached instructions from live service information.
@@ -32,17 +36,19 @@ Airport-to-campus journeys are a later acquisition and distribution test. The fi
 
 ## What the pilot must prove
 
-The main user outcome is successful station decisions without facilitator rescue. Record wrong entrances, wrong platforms, wrong branches, recovery time, requests for help, and task completion. Compare against the strongest incumbent for the same task, not a deliberately weak baseline.
+The main user outcome is completing the supported walking and station journey successfully. For station decisions, record wrong entrances, wrong platforms, wrong branches, recovery time, requests for help, and facilitator rescue. Compare against the strongest incumbent for the same task, not a deliberately weak baseline.
+
+For walking routes, test whether the selected costs produce valid and meaningfully different journeys, whether explanations match the actual attributes, and whether users accept the extra travel. The existing validation document covers the station experiment. A separate walking comparison and data-quality study must be specified before claiming the combined product is validated.
 
 The buyer outcome is a reduction in a problem the institution values, such as orientation support work or repeat travel-help requests. Measure the current burden before proposing a subscription. A written willingness to distribute is useful evidence. A paid pilot and later renewal are stronger evidence.
 
 ## Boundaries of the proposed first product
 
-Include verified station steps, destination and branch cues, a small set of curated journeys, offline reading, explicit freshness, recovery prompts, and aggregate pilot outcomes. Keep critical instructions deterministic and traceable to source records or checked observations.
+Include bounded walking-route generation, environmental and familiarity preferences, a distinct route-comparison interface, verified station steps, destination and branch cues, offline reading of supported journey material, freshness, recovery prompts, and aggregate pilot outcomes. Keep critical instructions deterministic and traceable to source records or checked observations.
 
 Evaluate a lightweight mobile web experience for distribution first. Test offline behavior on actual target phones before relying on it. If required behavior cannot be delivered reliably, choose a mobile application after the experiment identifies the specific need. This is a proposed implementation decision, not permission to start development.
 
-Full-city route optimization, crime-derived routing, continuous location history, scenic loops, camera positioning, live voice, 3D station rendering, and jurisdiction briefings remain outside the first scope. Their feature definitions remain in the [complete inventory](../02-research/feature-inventory.md).
+Full-city route optimization, continuous location history, scenic loops, camera positioning, live voice, 3D station rendering, and jurisdiction briefings remain outside the first scope. Reported-crime inclusion remains undecided. Feature definitions remain in the [complete inventory](../02-research/feature-inventory.md).
 
 ## Data and operations
 
@@ -70,10 +76,10 @@ Exclusive institutional relationships are not assumed. Users must remain free to
 
 Expand station coverage only after maintaining the initial routes proves affordable. Add a second institution before adding a second city. Test a second city before claiming that the operating model scales internationally.
 
-Add a camera only if field evidence shows that manual confirmation leaves a meaningful unresolved orientation problem. Compare an existing positioning service against building a corpus before committing to either. Add street-environment routing only after data completeness and route-quality evidence justify its separate risk and maintenance burden.
+Add a camera only if field evidence shows that manual confirmation leaves a meaningful unresolved orientation problem. Compare an existing positioning service against building a corpus before committing to either. Expand environmental routing coverage only after data completeness, route quality, and maintenance cost support the larger area.
 
 Treat scenic running and relocation briefings as separate business decisions. They require their own customer, distribution, payment, and quality evidence.
 
 ## Decisions left for discussion
 
-The next decision is whether to test this station guidance direction or a different segment from the paper. Field access, recruitment, founder time, budget, and buyer relationships remain unknown. The validation plan supplies a proposed sequence once that direction is chosen. No product code should be started before the user reviews the feature inventory and startup evaluation.
+The next decisions concern the combined walking and station scope, familiarity inputs, time behavior, and acceptable extra travel. Field access, recruitment, founder time, budget, and buyer relationships remain unknown. The technology inspection supplies a routing selection gate, while the validation plan supplies the earlier station study. No product code should be started before the user reviews and chooses the MVP description.

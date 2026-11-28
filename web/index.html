@@ -24,6 +24,7 @@
         <label for="case-select">Test journey</label>
         <select id="case-select" disabled><option>Loading real cases…</option></select>
         <fieldset class="scenario"><legend>Frozen lighting context</legend><label><input type="radio" name="scenario" value="day" checked> Day</label><label><input type="radio" name="scenario" value="evening"> Evening</label></fieldset>
+        <div id="private-tile-control" hidden><label><input id="private-tiles" type="checkbox"> Load external basemap for this private view</label><p class="caption">Optional. The tile provider receives the viewed map area and your IP address. Local graph and evidence work without it.</p></div>
         <button class="primary" id="route-button" type="submit" disabled>Calculate recommendation <span aria-hidden="true">↗</span></button>
       </form>
       <p id="status" role="status" aria-live="polite">Loading source snapshot…</p>
@@ -53,7 +54,7 @@
           <label><input type="checkbox" value="sidewalks"> Sidewalk polygons</label>
           <label><input type="checkbox" value="centerlines"> Sidewalk centerlines</label>
           <label><input type="checkbox" value="park" checked> Esplanade boundary</label>
-        </div></details>
+        </div><label for="export-layer">Download visible source layer</label><select id="export-layer"><option value="graph">Directed walking graph</option><option value="crime">Historical reporting areas</option><option value="lights">Fixture evidence</option><option value="sidewalks">Sidewalk polygons</option><option value="centerlines">Sidewalk centerlines</option><option value="nodes">Nodes and sampling points</option><option value="park">Park boundary</option></select><a id="layer-export" class="quiet full" download>Visible layer GeoJSON</a></details>
       </div>
       <button id="fit-route" class="map-fit quiet">Fit journey</button>
       <div id="map-notice" class="map-notice" role="status" hidden></div>
@@ -62,6 +63,7 @@
         <div class="section-title"><span class="eyebrow">SEGMENT EVIDENCE</span><button id="close-inspector" class="icon-button" aria-label="Close segment inspector">×</button></div>
         <h2 id="edge-name"></h2><p id="edge-id" class="mono"></p>
         <div id="edge-content"></div>
+        <a id="edge-export" class="quiet full" download>Source edge evidence GeoJSON</a>
         <button id="mark-familiar" class="quiet full">Mark this segment familiar</button>
         <form id="flag-form"><label for="flag-note">Flag something to verify</label><textarea id="flag-note" maxlength="1000" rows="2" required placeholder="e.g. Check this crossing or lamp after dark"></textarea><button class="quiet full" type="submit">Save local review flag</button></form>
         <p id="flag-status" class="caption" role="status"></p>

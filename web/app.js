@@ -7,16 +7,18 @@
 "use strict";
 
 const $ = (selector) => document.querySelector(selector);
-const state = { catalog: null, route: null, selected: null, review: null, request: 0, layerRequest: 0, layers: new Map(), tileFailed: false };
+const state = { catalog: null, route: null, selected: null, review: null, request: 0, edgeRequest: 0, layerRequest: 0, layers: new Map(), tileFailed: false };
 const map = L.map("map", { zoomControl: false, preferCanvas: true }).setView([42.359, -71.101], 15);
 L.control.zoom({ position: "topright" }).addTo(map);
+// Local OSM geometry still requires attribution when remote tiles are disabled.
+map.attributionControl.addAttribution('Local graph: &copy; <a href="https://www.openstreetmap.org/copyright">OSM contributors</a> · Cambridge GIS · DCR');
 const canvas = L.canvas({ padding: 0.3 });
 const routeGroup = L.layerGroup().addTo(map);
 const selectedGroup = L.layerGroup().addTo(map);
 const costLabels = { walking: "Physical walking time", historical: "Reported history context", lighting: "Light inventory support", surface: "OSM surface cues", familiarity: "Unfamiliar segments", total: "Combined preference cost" };
 
 /** Keep the graph usable when the external, attributed basemap is unavailable. */
-const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: 'Tiles: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
 tiles.on("tileerror", () => { state.tileFailed = true; mapNotice("Basemap tiles unavailable. Local source layers and routing still work."); });
 
 /** Read the chosen frozen scenario without inferring a real departure time. */
@@ -50,6 +52,11 @@ function mapNotice(text) {
   $("#map-notice").hidden = !text;
 }
 
+/** Ignore older mutation responses that arrive after a newer local state revision. */
+function acceptReview(value) {
+  if ((value.revision || 0) >= (state.review?.revision || 0)) state.review = value;
+}
+
 /** Fit only the current recommendation, with reduced-motion and mobile defaults. */
 function fitRoute() {
   if (!state.route) return;
@@ -57,8 +64,26 @@ function fitRoute() {
   map.fitBounds(bounds, { padding: [38, 38], animate: false, maxZoom: 17 });
 }
 
+/** Remove remote tiles before moving to a private view unless explicitly enabled. */
+function applyBasemapPolicy() {
+  const privateCase = state.catalog.cases.find((item) => item.id === $("#case-select").value)?.private;
+  $("#private-tile-control").hidden = !privateCase;
+  if (privateCase && !$("#private-tiles").checked) {
+    map.removeLayer(tiles);
+    $('#layer-inputs input[value="graph"]').checked = true;
+  } else if (!map.hasLayer(tiles)) tiles.addTo(map);
+}
+
+/** Export the exact viewport subset with IDs/directions and visible truncation metadata. */
+function updateLayerExport() {
+  const bounds = map.getBounds();
+  const bbox = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].join(",");
+  $("#layer-export").href = `/api/export/layer.geojson?${new URLSearchParams({ layer: $("#export-layer").value, bbox })}`;
+}
+
 /** Retrieve and draw one route. Tokens prevent a slower old response replacing a new one. */
 async function calculate(fit = true) {
+  applyBasemapPolicy();
   const token = ++state.request;
   $("#route-button").disabled = true;
   status("Calculating against the frozen source snapshot…");
@@ -152,8 +177,10 @@ function evidenceBlock(title, texts) {
 
 /** Fetch the exact source edge and expose raw tags, source records and assumptions. */
 async function inspectEdge(id) {
+  const token = ++state.edgeRequest;
   try {
     const result = await api(`/api/edge?${new URLSearchParams({ id, scenario: scenario() })}`);
+    if (token !== state.edgeRequest) return;
     state.selected = result;
     const { edge, evidence } = result;
     const usedParts = state.route ? state.route.segments.filter((part) => part.base_id === id) : [];
@@ -181,6 +208,7 @@ async function inspectEdge(id) {
     const raw = element("details", "");
     raw.append(element("summary", "Raw evidence, IDs & component costs"), element("pre", JSON.stringify(result, null, 2)));
     content.append(raw);
+    $("#edge-export").href = `/api/export/edge.geojson?${new URLSearchParams({ id, scenario: scenario() })}`;
     $("#flag-note").value = "";
     $("#flag-status").textContent = "Flags are local observations. They do not silently edit routing data.";
     updateFamiliarButton();
@@ -189,11 +217,11 @@ async function inspectEdge(id) {
     L.polyline(result.geometry.map(([lon, lat]) => [lat, lon]), { color: "#e89334", weight: 8, interactive: false }).addTo(selectedGroup);
     map.panInside([result.geometry[0][1], result.geometry[0][0]], { animate: false, paddingTopLeft: [20, 20], paddingBottomRight: [340, 80] });
     if (matchMedia("(max-width: 760px)").matches) $("#inspector").scrollIntoView({ block: "center", behavior: "instant" });
-  } catch (error) { status(error.message, true); }
+  } catch (error) { if (token === state.edgeRequest) status(error.message, true); }
 }
 
 /** Close the evidence panel and remove its visual selection together. */
-function closeInspector() { $("#inspector").hidden = true; selectedGroup.clearLayers(); state.selected = null; }
+function closeInspector() { ++state.edgeRequest; $("#inspector").hidden = true; selectedGroup.clearLayers(); state.selected = null; }
 
 /** Reflect saved profile state in the selected physical segment's action. */
 function updateFamiliarButton() {
@@ -211,7 +239,7 @@ async function toggleFamiliar() {
   if (keys.has(edge.id)) { keys.delete(edge.id); keys.delete(reverse); }
   else keys.add(edge.id);
   try {
-    state.review = await api("/api/familiarity", { known_edges: [...keys] });
+    acceptReview(await api("/api/familiarity", { known_edges: [...keys] }));
     await calculate(false);
   } catch (error) { status(error.message, true); }
 }
@@ -266,6 +294,7 @@ async function loadLayers() {
     }
   }
   if (state.tileFailed) notices.push("Basemap unavailable. Local layers remain usable.");
+  if (state.catalog.cases.find((item) => item.id === $("#case-select").value)?.private && !$("#private-tiles").checked) notices.push("Private view: external basemap off. Local graph and source layers only.");
   mapNotice(notices.join(" "));
 }
 
@@ -294,16 +323,25 @@ function showSources() {
     const link = element("a", source.id);
     link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
     const title = element("h3", ""); title.append(link);
-    card.append(title, element("p", `${source.feature_count ? `${source.feature_count.toLocaleString()} features · ` : ""}${source.license} · retrieved ${source.retrieved_utc}`), element("p", source.limitations), element("code", `SHA-256 ${source.sha256}`));
+    card.append(title, element("p", `${source.feature_count ? `${source.feature_count.toLocaleString()} features · ` : ""}${source.license} · retrieved ${source.retrieved_utc || "unknown for legacy cache"} · validated ${source.accepted_utc || "see receipt"}`), element("p", source.limitations), element("code", `SHA-256 ${source.sha256}`));
     list.append(card);
   });
+  const review = element("article", "", "source-card");
+  review.append(element("h3", "Local review observations"));
+  const snapshots = [{ snapshot: state.review.snapshot, flags: state.review.flags }, ...(state.catalog.previous_snapshots || [])];
+  for (const snapshot of snapshots) {
+    review.append(element("p", `${snapshot.snapshot === state.review.snapshot ? "Current snapshot" : "Prior snapshot, read-only"}: ${snapshot.snapshot}`, "mono"));
+    if (!snapshot.flags.length) review.append(element("p", "No saved observations."));
+    for (const flag of snapshot.flags) review.append(element("p", `${flag.created_utc} · ${flag.status} · ${flag.edge_id}: ${flag.note}`));
+  }
+  list.append(review);
   $("#sources-dialog").showModal();
 }
 
 /** Wire explicit UI actions and start with the public case and day scenario. */
 async function initialize() {
   $("#route-form").addEventListener("submit", (event) => { event.preventDefault(); calculate(); });
-  $("#case-select").addEventListener("change", () => calculate());
+  $("#case-select").addEventListener("change", () => { $("#private-tiles").checked = false; calculate(); });
   document.querySelectorAll("input[name=scenario]").forEach((input) => input.addEventListener("change", () => calculate(false)));
   $("#fit-route").addEventListener("click", fitRoute);
   $("#close-inspector").addEventListener("click", closeInspector);
@@ -311,20 +349,25 @@ async function initialize() {
   $("#sources-button").addEventListener("click", showSources);
   $("#close-sources").addEventListener("click", () => $("#sources-dialog").close());
   $("#layer-inputs").addEventListener("change", loadLayers);
+  $("#export-layer").addEventListener("change", updateLayerExport);
+  $("#private-tiles").addEventListener("change", () => { applyBasemapPolicy(); loadLayers(); });
   $("#clear-familiarity").addEventListener("click", async () => {
-    try { state.review = await api("/api/familiarity", { known_edges: [] }); await calculate(false); }
+    try { acceptReview(await api("/api/familiarity", { known_edges: [] })); await calculate(false); }
     catch (error) { status(error.message, true); }
   });
   $("#flag-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!state.selected) return;
+    const edgeId = state.selected.edge.id;
+    const token = state.edgeRequest;
     try {
-      state.review = await api("/api/flags", { edge_id: state.selected.edge.id, note: $("#flag-note").value });
-      $("#flag-status").textContent = `Saved locally. ${state.review.flags.length} review flag(s). Source evidence and routing were not changed.`;
-    } catch (error) { $("#flag-status").textContent = error.message; }
+      acceptReview(await api("/api/flags", { edge_id: edgeId, note: $("#flag-note").value }));
+      if (token === state.edgeRequest && state.selected?.edge.id === edgeId) $("#flag-status").textContent = `Saved locally for ${edgeId}. ${state.review.flags.length} review flag(s). Source evidence and routing were not changed.`;
+      else status(`Saved a local observation for segment ${edgeId}.`);
+    } catch (error) { if (token === state.edgeRequest) $("#flag-status").textContent = error.message; else status(error.message, true); }
   });
   let debounce;
-  map.on("moveend", () => { clearTimeout(debounce); debounce = setTimeout(loadLayers, 180); });
+  map.on("moveend", () => { updateLayerExport(); clearTimeout(debounce); debounce = setTimeout(loadLayers, 180); });
   try {
     state.catalog = await api("/api/status");
     state.review = state.catalog.state;
@@ -334,6 +377,7 @@ async function initialize() {
     select.disabled = false;
     $("#route-button").disabled = false;
     await calculate();
+    updateLayerExport();
     await loadLayers();
   } catch (error) { status(`Could not load the real snapshot: ${error.message}`, true); }
 }

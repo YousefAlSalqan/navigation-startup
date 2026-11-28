@@ -6,14 +6,30 @@ November 28, 2026. Scope: the authorized local evidence inspector on `feat/local
 
 | Check | Result | What it establishes |
 | --- | --- | --- |
-| `python -m unittest discover -s tests -v` | 28 pass | Topology, access/direction, partial endpoints, source-level anchors, sampling, objective floors, fixture/area unknowns, cache failure, serialization, grade-aware entrance selection, actual loopback HTTP validation and separate local state. |
+| `python -m unittest discover -s tests -v` | 41 pass | Topology/access, separate sidewalks, staged source/schema/count/PBF failure, receipt integrity/query preservation, partial endpoints, sampling, objective floors, unknowns, immutable built layers, real HTTP, exports and transactional/snapshot-scoped observations. |
 | A*/Dijkstra checks on actual products | Zero objective difference for public day, private day and private evening | Priority-rule parity on these frozen inputs. Shared implementation and uncertain source data remain limitations. |
-| Real browser QA | 27 pass | Both real cases, seven layers, edge/source inspection, partial costs, familiarity, isolated flags, exports, policy hold, desktop, touch mobile and tile failure. |
+| Real browser QA | 37 pass | Both cases, seven layers, source/edge inspection, partial costs, familiarity, flags, exports, deliberate edge/close/note response races, private tile defaults/opt-in, persistent attribution, desktop/touch mobile and tile failure. |
 | Browser errors | No unexpected console errors or failed requests | The observed browser run. Expected HTTP409 for the park access hold is explicitly distinguished. |
 | JavaScript syntax | `node --check` on app and QA script passes | Syntax only, supplemented by actual browser interactions. |
 | Visual review | Public desktop, edge panel and full 375px mobile screenshots inspected | No observed horizontal overflow. A missing mobile heading space was corrected. Dense fixture dots are an inventory layer that can be toggled. |
 
-Browser QA used headless installed Edge through the bundled Playwright library. The last measured public route became visible about 494 ms after navigation in that run. This is one local observation, not a cross-device benchmark or performance guarantee. The test service uses its own review-state file. It does not add QA notes to the founder's profile.
+Browser QA used headless installed Edge through bundled Playwright. The recorded public route became visible in under a second in the final runs. This is a local observation, not a cross-device benchmark. QA uses its own review-state file and does not add notes to the founder's profile. Private opt-in tile requests are intercepted locally during the consent test, so QA does not disclose that viewport to a provider.
+
+The actual graph has 129 weakly connected components, with 99,855 of 101,531 nodes in the largest. This was checked by breadth-first search over undirected edge incidence in `O(V+E)`. Weak connectivity does not prove directed reachability, legal access or field correctness. Actual case routes have separate directed search checks.
+
+## Independent review and correction
+
+A fresh reviewer inspected the whole branch at `bdd66df`, the baseline, code, docs, raw graph, actual public route and recorded test/browser evidence. The reviewer found material defects. The final fix pass is the author's work with reproducing checks, not a claim that the reviewer re-approved a later revision.
+
+| Before review | Corrected behavior and evidence |
+| --- | --- |
+| Empty/capped JSON or corrupt PBF could replace valid raw snapshots. | Staged semantic/completeness validation precedes promotion. Failing tests captured replaced bytes, then pass. A truncated copy of the actual PBF independently fails with `unexpected EOF`. |
+| OSM refresh could discard notes, and a failed save could mutate memory. | Snapshot history is retained and readable. Writes commit only after persistence. Source/import changes create a distinct graph revision. Tests cover both refresh and disk failure. |
+| Permit/purpose/timed restrictions and 69.34 m of separate-sidewalk road geometry were admitted. | Node/way access filters and separately mapped footway routing apply. Tests assert restricted shortcuts lose and mapped crossings remain. Final public route has no `sidewalk=separate` carriageway edges. |
+| Receipt dates/queries were unreliable and raw centerlines could diverge from built provenance. | Accepted-source receipts retain actual identity/count/time and detect altered bytes. Built centerlines and build logic are hashed with the other products. |
+| Graph/evidence downloads were incomplete, private tiles defaulted on, and delayed edge responses could retarget notes. | Bounded directional graph/layer and exact-edge exports work. Private tiles require opt-in. Deliberately reordered selection/close/flag responses pass browser checks. |
+
+The original eleven research/project/validation files remain unchanged. The reviewer did not validate field conditions, an exhaustive pub catalog, prior unrelated work or production behavior. Those boundaries remain explicit. Minor follow-up: show saved notes directly in the edge panel. They are already readable in the source dialog, including prior snapshots.
 
 Local evidence lives under the task-artifact folder `navigation-inspector-build-2026-11-28`: immutable `baseline.md`, complete `unit-tests.txt`, `browser-qa/browser-qa.json`, local screenshots and final verification notes. Private screenshot/route artifacts are intentionally not published. Browser replay is available in `tests/browser-qa.cjs`.
 

@@ -101,6 +101,40 @@ class GraphTests(unittest.TestCase):
         with self.assertRaises(NoPath):
             graph.route_points(nodes["a"], nodes["d"], start_edge_id="upper", target_edge_id="lower")
 
+    def test_uncredentialed_routes_exclude_restricted_shortcuts(self):
+        """Permit/destination/customer restrictions cannot silently become through travel."""
+        for restriction in ("permit", "destination", "customers", "employees"):
+            with self.subTest(restriction=restriction):
+                graph = Graph.from_osm(osm_fixture([
+                    {"id": 10, "nodes": [1, 2], "tags": {"highway": "footway", "foot": restriction}},
+                    {"id": 11, "nodes": [1, 4, 3, 2], "tags": {"highway": "footway"}},
+                ]))
+                self.assertTrue(all(graph.edges[key].way_id == "11" for key in graph.route("1", "2")["edge_ids"]))
+
+    def test_restricted_or_timed_nodes_block_the_shortcut(self):
+        """Apply pedestrian precedence at nodes as well as ways, without timing guesses."""
+        for restriction in ({"access": "permit"}, {"access": "customers"}, {"foot": "employees"}, {"foot:conditional": "no @ (20:00-06:00)"}, {"opening_hours": "09:00-17:00"}):
+            with self.subTest(tags=restriction):
+                source = osm_fixture([
+                    {"id": 10, "nodes": [1, 2, 3], "tags": {"highway": "footway"}},
+                    {"id": 11, "nodes": [1, 4, 3], "tags": {"highway": "footway"}},
+                ])
+                source["elements"][1]["tags"] = restriction
+                graph = Graph.from_osm(source)
+                self.assertTrue(all(graph.edges[key].way_id == "11" for key in graph.route("1", "3")["edge_ids"]))
+        source = osm_fixture([{"id": 10, "nodes": [1, 2], "tags": {"highway": "footway"}}])
+        source["elements"][1]["tags"] = {"access": "private", "foot": "yes"}
+        self.assertGreater(Graph.from_osm(source).route("1", "2")["seconds"], 0)
+
+    def test_separately_mapped_sidewalks_do_not_route_along_the_carriageway(self):
+        """Exclude longitudinal road geometry but retain explicitly mapped crossings."""
+        graph = Graph.from_osm(osm_fixture([
+            {"id": 10, "nodes": [1, 2], "tags": {"highway": "primary", "sidewalk": "separate"}},
+            {"id": 11, "nodes": [1, 2], "tags": {"highway": "footway", "footway": "crossing"}},
+        ]))
+        self.assertFalse(any(edge.way_id == "10" for edge in graph.edges.values()))
+        self.assertTrue(graph.route("1", "2")["edge_ids"])
+
 
 if __name__ == "__main__":
     unittest.main()

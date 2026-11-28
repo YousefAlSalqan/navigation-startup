@@ -9,6 +9,7 @@ import argparse
 import csv
 from dataclasses import asdict
 from datetime import datetime, timezone
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
@@ -18,8 +19,8 @@ from pathlib import Path
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from .acquire import ROOT, RAW, digest, save_json
-from .build import BUILT, read_json, route_case
+from .acquire import ROOT, digest, save_json
+from .build import BUILD_CODE, BUILT, read_json, route_case
 from .evidence import Evidence, collection
 from .geo import SpatialIndex, coordinate_bounds, xy
 from .graph import Graph, NoPath
@@ -47,23 +48,31 @@ class Store:
         self.evidence = Evidence.from_dict(read_json(BUILT / "evidence.json"))
         self.cases = read_json(BUILT / "cases.json")
         self.manifest = read_json(ROOT / "data" / "source-manifest.json")
-        self.snapshot = next(row["sha256"] for row in self.manifest["sources"] if row["id"] == "osm-network")
+        self.osm_snapshot = next(row["sha256"] for row in self.manifest["sources"] if row["id"] == "osm-network")
+        identity = {"osm": self.osm_snapshot, "import_code": self.graph.audit.get("import_code_sha256", {}), "sampling": self.graph.audit.get("max_sampling_segment_m")}
+        self.snapshot = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
         self.layers = {**self.evidence.layers, "park": read_json(BUILT / "park.json"),
-                       "centerlines": read_json(RAW / "sidewalk-centerlines.geojson")}
+                       "centerlines": read_json(BUILT / "centerlines.json")}
         self.indexes = {key: SpatialIndex(value["features"], lambda f: coordinate_bounds(f["geometry"]["coordinates"])) for key, value in self.layers.items()}
         self.node_index = SpatialIndex(list(self.graph.nodes.items()), lambda item: (*item[1], *item[1]))
         self.lock = threading.Lock()
         self.state_path = Path(state_path) if state_path else ROOT / ".local" / "review-state.json"
-        self.state = read_json(self.state_path) if self.state_path.exists() else {}
-        if self.state.get("snapshot") != self.snapshot:
-            self.state = {"snapshot": self.snapshot, "known_edges": [], "flags": []}
+        saved = read_json(self.state_path) if self.state_path.exists() else {}
+        if "snapshots" in saved:
+            self.history = saved["snapshots"]
+        elif saved.get("snapshot"):
+            self.history = {saved["snapshot"]: saved}
+        else:
+            self.history = {}
+        self.state = self.history.get(self.snapshot, {"snapshot": self.snapshot, "known_edges": [], "flags": []})
 
     def status(self):
         """Expose source/catalog status and case metadata only to the loopback UI."""
         with self.lock:
             state = json.loads(json.dumps(self.state))
+            previous = [{"snapshot": key, "known_edge_count": len(value["known_edges"]), "flags": value["flags"]} for key, value in self.history.items() if key != self.snapshot]
         return {"cases": list(self.cases.values()), "manifest": self.manifest, "state": state,
-                "layer_names": ["graph", "nodes", *self.layers], "privacy": "Residential case and review state are local and ignored by Git."}
+                "previous_snapshots": previous, "layer_names": ["graph", "nodes", *self.layers], "privacy": "Residential case and review state are local and ignored by Git."}
 
     def validate_edges(self, values):
         """Validate a bounded, snapshot-specific set before using personal preferences."""
@@ -90,11 +99,12 @@ class Store:
             known = set(self.state["known_edges"])
         return {"edge": asdict(edge), "geometry": [self.graph.nodes[edge.u], self.graph.nodes[edge.v]],
                 "evidence": self.evidence.records[key], "costs": self.evidence.breakdown(edge, scenario, known),
-                "source_snapshot": self.snapshot, "source_timestamp": self.manifest["osm_source_timestamp"]}
+                "source_snapshot": self.snapshot, "osm_source_sha256": self.osm_snapshot, "source_timestamp": self.manifest["osm_source_timestamp"]}
 
     def update_state(self, payload, kind):
         """Atomically persist explicit familiarity or review flags, never source edits."""
         with self.lock:
+            candidate = json.loads(json.dumps(self.state))
             if kind == "familiarity":
                 selected = self.validate_edges(payload.get("known_edges"))
                 # Knowing one physical segment applies to both walking directions.
@@ -104,15 +114,18 @@ class Store:
                     expanded.update(e.id for e in self.graph.physical[(edge.way_id, *sorted((edge.u, edge.v)))])
                 if len(expanded) > 10_000:
                     raise ValueError("The expanded familiarity profile exceeds 10,000 edge IDs")
-                self.state["known_edges"] = sorted(expanded)
+                candidate["known_edges"] = sorted(expanded)
             else:
                 edge_id, note = payload.get("edge_id"), payload.get("note", "")
                 if edge_id not in self.graph.edges or not isinstance(note, str) or not 1 <= len(note.strip()) <= 1000:
                     raise ValueError("A flag needs a current edge and a note of 1 to 1,000 characters")
-                if len(self.state["flags"]) >= 1000:
+                if len(candidate["flags"]) >= 1000:
                     raise ValueError("Local flag limit reached. Review the saved flags before adding more.")
-                self.state["flags"].append({"edge_id": edge_id, "note": note.strip(), "created_utc": datetime.now(timezone.utc).isoformat(), "status": "unverified observation"})
-            save_json(self.state_path, self.state)
+                candidate["flags"].append({"edge_id": edge_id, "note": note.strip(), "created_utc": datetime.now(timezone.utc).isoformat(), "status": "unverified observation"})
+            history = {**self.history, self.snapshot: candidate}
+            candidate["revision"] = self.state.get("revision", 0) + 1
+            save_json(self.state_path, {"version": 2, "snapshots": history})
+            self.state, self.history = candidate, history
             return json.loads(json.dumps(self.state))
 
     def layer(self, name, bbox):
@@ -136,7 +149,8 @@ class Store:
             for edge in self.graph.index.candidates(center, radius):
                 points = [self.graph.nodes[edge.u], self.graph.nodes[edge.v]]
                 if intersects(coordinate_bounds(points)):
-                    features.append({"type": "Feature", "geometry": {"type": "LineString", "coordinates": points}, "properties": {"id": edge.id, "way_id": edge.way_id, "name": edge.tags.get("name", "Unnamed " + edge.tags.get("highway", "way")), "highway": edge.tags.get("highway"), "derived_endpoint": edge.u.startswith("sample:") or edge.v.startswith("sample:")}})
+                    directions = self.graph.physical[(edge.way_id, *sorted((edge.u, edge.v)))]
+                    features.append({"type": "Feature", "geometry": {"type": "LineString", "coordinates": points}, "properties": {"id": edge.id, "way_id": edge.way_id, "name": edge.tags.get("name", "Unnamed " + edge.tags.get("highway", "way")), "highway": edge.tags.get("highway"), "directed_edges": [{"id": e.id, "u": e.u, "v": e.v, "length_m": e.length_m, "seconds": e.seconds} for e in directions], "derived_endpoint": edge.u.startswith("sample:") or edge.v.startswith("sample:")}})
                 if len(features) > LAYER_LIMIT:
                     break
         elif name == "nodes":
@@ -171,7 +185,7 @@ def parse_bbox(text):
 def validate_build():
     """Reject stale, partially overwritten or mixed local build products visibly."""
     marker = read_json(BUILT / "build-manifest.json")
-    names = {"graph.json", "evidence.json", "cases.json", "park.json", "reports.json"}
+    names = {"graph.json", "evidence.json", "cases.json", "park.json", "reports.json", "centerlines.json"}
     if set(marker.get("products", {})) != names:
         raise ValueError("Incomplete build marker. Run python -m inspector.build")
     for name, expected in marker["products"].items():
@@ -179,6 +193,11 @@ def validate_build():
             raise ValueError(f"Build product {name} changed or is incomplete. Rebuild before serving it.")
     if digest(ROOT / "data" / "source-manifest.json") != marker.get("public_manifest_sha256"):
         raise ValueError("Source manifest and local products disagree. Rebuild before serving them.")
+    if set(marker.get("build_code", {})) != set(BUILD_CODE):
+        raise ValueError("Build code receipt is missing. Rebuild before serving cached products.")
+    for name, expected in marker["build_code"].items():
+        if digest(ROOT / name) != expected:
+            raise ValueError("Build code changed. Rebuild before serving cached products.")
 
 
 def make_handler(store):
@@ -242,12 +261,20 @@ def make_handler(store):
                     self.reply(200, output.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8", "local-segments.csv")
                 elif url.path == "/api/export/sources.json":
                     self.reply(200, store.manifest, filename="source-manifest.json")
+                elif url.path == "/api/export/layer.geojson":
+                    result = store.layer(query.get("layer", "graph"), parse_bbox(query.get("bbox", "-71.135,42.345,-71.06,42.38")))
+                    result["provenance"] = {"graph_revision": store.snapshot, "osm_source_sha256": store.osm_snapshot, "source_manifest": store.manifest, "scope": "bounded viewport subset, see meta.truncated"}
+                    self.reply(200, result, "application/geo+json", "local-layer.geojson")
+                elif url.path == "/api/export/edge.geojson":
+                    result = store.edge(query.get("id"), query.get("scenario", "day"))
+                    feature = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": result["geometry"]}, "properties": {key: value for key, value in result.items() if key != "geometry"}}
+                    self.reply(200, collection([feature]), "application/geo+json", "source-edge-evidence.geojson")
                 elif url.path == "/favicon.ico":
                     self.reply(204, b"", "image/x-icon")
                 else:
                     self.reply(404, {"error": "No such inspector resource"})
-            except (ValueError, KeyError, TypeError) as error:
-                self.reply(409 if isinstance(error, NoPath) else 400, {"error": str(error)})
+            except (ValueError, KeyError, TypeError, OSError) as error:
+                self.reply(507 if isinstance(error, OSError) else 409 if isinstance(error, NoPath) else 400, {"error": str(error)})
 
         def do_POST(self):
             """Accept bounded JSON route queries or explicit local review-state changes."""
@@ -269,8 +296,8 @@ def make_handler(store):
                     self.reply(404, {"error": "No such inspector action"})
                     return
                 self.reply(200, result)
-            except (ValueError, KeyError, TypeError) as error:
-                self.reply(409 if isinstance(error, NoPath) else 400, {"error": str(error)})
+            except (ValueError, KeyError, TypeError, OSError) as error:
+                self.reply(507 if isinstance(error, OSError) else 409 if isinstance(error, NoPath) else 400, {"error": str(error)})
 
         def do_OPTIONS(self):
             """Do not grant cross-origin access to local cases or review writes."""

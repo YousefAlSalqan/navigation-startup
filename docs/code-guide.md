@@ -34,11 +34,13 @@ Every module, class and function has an in-source docstring. The tables below ex
 | `inspector/geo.py` | `SpatialIndex.__init__`, `candidates` | Uniform bounding-box buckets followed by exact caller predicates. Candidate IDs are deduplicated. Oversized extents fail visibly. |
 | `inspector/acquire.py` | `digest`, `save_json` | Chunked SHA-256 and atomic compact UTF-8 JSON replacement. Temporary files are local. |
 | `inspector/acquire.py` | `download`, `get_json` | Cached/atomic downloads and bounded API reads. Failed, empty or malformed JSON refreshes cannot replace the prior valid source file. |
+| `inspector/acquire.py` | `validate_features`, nested `valid_coordinates`, `validate_crime`, `load_osmium`, `validate_pbf` | Validate structured nonempty geometry and finite WGS84 positions, crime schema/count/cap, and all PBF buffers before cache promotion. The PBF parser's C++ filter avoids per-object Python callbacks during validation. |
+| `inspector/acquire.py` | `acquisition_records`, `cached_receipt`, `record_source`, `acquire_source`, `verify_sources` | Record accepted URL/query/time/hash/count, preserve original provenance on reuse, explicitly adopt reviewed legacy caches, and reject modified/unreceipted inputs before building. |
 | `inspector/acquire.py` | `acquire_dcr` | Bounded object-ID query, ID-anchored pages, explicit output CRS and unique/count checks. Transfer-limit flags cause failure. |
 | `inspector/acquire.py` | `extract_osm`, nested `Clip` handlers | Import-only pyosmium PBF stream. Retain bounded node coordinates/tags, source ways, pub POIs and relevant relations. Missing outside references stay disconnected. Record PBF digest, timestamp and parser version. |
 | `inspector/acquire.py` | `main` | Explicit acquisition CLI. Reuse sources unless `--refresh` is supplied. Guard the crime response limit rather than silently truncating. |
 | `inspector/graph.py` | `NoPath`, `Edge`, `Edge.source_id` | Explicit no-route error and immutable directed segment. Partial edges refer back to their evidence/familiarity base ID. Parallel source ways retain distinct identities. |
-| `inspector/graph.py` | `access_reason`, `Graph.from_osm` | Apply the documented pedestrian subset, preserve foot-specific direction, exclude unsupported conditions and create geometry-preserving sampling points on long segments. Shared source IDs establish connectivity. Coordinate overlap does not. |
+| `inspector/graph.py` | `pedestrian_restriction`, `access_reason`, `Graph.from_osm` | Apply consistent node/way foot precedence. Exclude permit/destination/customer/employee and unsupported timed restrictions. Roads tagged `sidewalk=separate` require mapped pedestrian ways, while mapped crossings remain available. Preserve direction and geometry sampling without coordinate-based joins. |
 | `inspector/graph.py` | `Graph.__init__`, `to_dict`, `from_dict` | Prepare adjacency, physical reverse-edge groups and snap index. Serialize tags once per source way. |
 | `inspector/graph.py` | `snap`, `route`, `route_points` | Match permitted geometry, optionally honor an identified entrance edge, and create partial-edge overlays for one query. No overlay is added to the shared graph. |
 | `inspector/graph.py` | `_search`, nested `position`, `estimate` | Binary-heap A*. With zero heuristic it uses Dijkstra's priority rule. Retain ordered edge IDs and physical geometry, validate the time floor, and fail on disconnected endpoints. |
@@ -56,7 +58,7 @@ Every module, class and function has an in-source docstring. The tables below ex
 | `inspector/server.py` | `safe_csv`, `parse_bbox`, `validate_build` | Escape spreadsheet triggers, bound spatial requests, and reject mixed/incomplete build products by hash. |
 | `inspector/server.py` | `Store.__init__`, `status`, `validate_edges` | Load verified products, prepare display indexes, expose local catalog/state, and validate profile IDs against the current snapshot. |
 | `inspector/server.py` | `Store.route`, `edge` | Validate case/scenario and calculate a recommendation, or return a complete sampled source edge and raw associated evidence. Route partial-edge costs are retained in the route response. |
-| `inspector/server.py` | `Store.update_state` | Save explicit familiarity for both directions of a physical segment, or append a bounded unverified review note. Atomic local file writes are protected by a lock. |
+| `inspector/server.py` | `Store.update_state` | Save explicit familiarity or a bounded note by graph revision. Retain read-only prior snapshots. Persist before committing in-memory state, then advance the revision. Locking protects the transaction. |
 | `inspector/server.py` | `Store.layer`, nested `intersects` | Use spatial candidates and exact bounding-box filtering. Return up to 12,000 viewport features with a visible truncation indicator. Display omission is never interpreted as source absence. |
 | `inspector/server.py` | `make_handler`, nested `Handler` methods | Bind one store, serve only allowlisted static files/API routes, validate Host/Origin, require bounded JSON writes, and set browser security headers without granting CORS. GET handles local exports. OPTIONS refuses cross-origin use. |
 | `inspector/server.py` | `main` | Bind `127.0.0.1`, run the local development service and close it on interruption. `--state-file` supports isolated QA. |
@@ -87,9 +89,10 @@ The Dijkstra check shares the relaxation/path reconstruction core with A*. It in
 
 | Functions | Responsibility |
 | --- | --- |
-| `scenario`, `element`, `api`, `status`, `mapNotice` | Read controls, create safe text nodes, call same-origin JSON and expose errors. Source values never enter `innerHTML`. |
+| `scenario`, `element`, `api`, `status`, `mapNotice`, `acceptReview` | Read controls, create safe text nodes, call same-origin JSON and expose errors. Ignore stale local-state responses. Source values never enter `innerHTML`. |
+| `applyBasemapPolicy`, `updateLayerExport` | Disable external tiles before private viewport changes unless explicitly enabled. Maintain a bounded, provenance-bearing graph/evidence layer export for the current view. |
 | `fitRoute`, `calculate`, `drawRoute`, `showSummary` | Fetch one recommendation, discard stale route responses, draw exact edge geometry and approach gaps, and expose separate costs/coverage/exports. |
-| `evidenceBlock`, `inspectEdge`, `closeInspector` | Show the selected source edge and raw evidence. For route edges, displayed cost contributions use the route's actual partial length. The raw record retains full source-edge costs and explicit route usage. |
+| `evidenceBlock`, `inspectEdge`, `closeInspector` | Show exact source/partial route evidence and invalidate delayed responses on selection, close or recalculation. A flag confirmation belongs to the submitted edge, even if selection changes before the response. |
 | `updateFamiliarButton`, `toggleFamiliar` | Reflect and change explicit local familiarity, then recalculate against unchanged source evidence. |
 | `layerStyle`, `renderLayer`, `loadLayers` | Render real source geometry, safe popups, viewport limits and stale-response protection. Raster tiles are only a basemap. Routing and evidence remain local if tiles fail. |
 | `showSources`, `initialize` | Present source hashes/rights/assumptions, wire controls and start with the public day case. |
@@ -98,11 +101,11 @@ The Dijkstra check shares the relaxation/path reconstruction core with A*. It in
 
 ## HTTP contract
 
-All API responses are JSON except the explicit CSV/GeoJSON exports. Errors are `{ "error": "description" }`. Invalid inputs return 400, policy/no-path holds return 409, disallowed Host/Origin return 403, and missing resources return 404. Writes require `application/json` and a body from 1 to 1,000,000 bytes. No credentials or arbitrary path arguments are accepted by the API.
+All API responses are JSON except the explicit CSV/GeoJSON exports. Errors are `{ "error": "description" }`. Invalid inputs return 400, policy/no-path holds return 409, disallowed Host/Origin return 403, missing resources return 404 and local persistence failure returns 507. Writes require `application/json` and a body from 1 to 1,000,000 bytes. No credentials or arbitrary path arguments are accepted by the API.
 
 | Method and path | Inputs | Output or effect |
 | --- | --- | --- |
-| GET `/api/status` | None | Local case metadata, sanitized source manifest and current local review state. Includes the private case only on this loopback service. |
+| GET `/api/status` | None | Local cases, sanitized source manifest, current state/revision and read-only prior snapshot observations. Private data remains on this loopback service. |
 | GET `/api/layers/<name>` | `bbox=west,south,east,north` | GeoJSON FeatureCollection plus `{returned,truncated,limit}` metadata. Names: graph, nodes, crime, lights, sidewalks, centerlines, park. Bounds stay in the documented local region. |
 | GET `/api/edge` | `id`, `scenario` | Full sampled edge, coordinates, source evidence, source hash/timestamp and current-profile component costs. |
 | POST `/api/route` | `case_id`, `scenario`, optional `known_edges` | Ordered edge/part IDs, geometry, snaps, distance, physical seconds, total/component costs, coverage, model and search timing. No second recommendation is returned. |
@@ -111,8 +114,10 @@ All API responses are JSON except the explicit CSV/GeoJSON exports. Errors are `
 | GET `/api/export/route.geojson` | `case_id`, `scenario` | Current-profile route feature with detailed component provenance. Private case export contains residential route geometry. |
 | GET `/api/export/segments.csv` | `case_id`, `scenario` | Per-part physical values and component costs. Source text is escaped against spreadsheet formula triggers. |
 | GET `/api/export/sources.json` | None | Sanitized public source manifest. No raw incident rows or residential configuration. |
+| GET `/api/export/layer.geojson` | `layer`, `bbox` | Bounded viewport geometry, IDs, directed edge records, source provenance and explicit truncation metadata. Not a claim that the capped subset is complete. |
+| GET `/api/export/edge.geojson` | `id`, `scenario` | Full sampled source edge geometry, raw associated evidence, graph revision, OSM source digest and complete-edge component costs. |
 
-This service is development tooling. It is not hardened for an Internet deployment. There are no raw-data filesystem routes. Browser tiles still contact the external OpenStreetMap tile service for the visible viewport. No tile prefetching or offline tile scraping is implemented.
+This service is development tooling. It is not hardened for Internet exposure. There are no raw-data filesystem routes. Public basemaps contact the external tile service. Private views use local graph/evidence by default, with explicit optional tile opt-in. Local OSM attribution stays visible. No tile prefetching or offline tile scraping is implemented.
 
 ## Tests and known boundaries
 

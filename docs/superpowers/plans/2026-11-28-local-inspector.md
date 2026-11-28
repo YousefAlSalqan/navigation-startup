@@ -32,10 +32,10 @@ Files: `inspector/geo.py`, `inspector/graph.py`, `inspector/acquire.py`, `inspec
 
 Produces a frozen graph with nodes, directed edges, adjacency and source IDs; cached source manifest; graph GeoJSON; graph/source audit. Public helpers are documented. Source adapters consume GeoJSON or OSM JSON, not private APIs.
 
-- [ ] Write graph tests for path identity, pedestrian access, one-way foot rules, no-path and A*/Dijkstra equivalence. Observe failures before implementing the graph.
-- [ ] Implement geometry, indexed source matching and OSM import. Check coordinate ranges, feature counts, duplicate IDs and snapshot hashes.
-- [ ] Build the actual bounded network and inspect endpoint/connected-component results.
-- [ ] Run tests and commit the source/graph checkpoint with method and limitations.
+- [x] Write graph tests for path identity, pedestrian access, one-way foot rules, no-path and A*/Dijkstra equivalence. Observe failures before implementing the graph.
+- [x] Implement geometry, indexed source matching and OSM import. Check coordinate ranges, feature counts, duplicate IDs and snapshot hashes.
+- [x] Build the actual bounded network and inspect endpoint/connected-component results.
+- [x] Run tests and commit the source/graph checkpoint with method and limitations.
 
 ## Task2: Evidence, combined routes and case audit
 
@@ -43,27 +43,27 @@ Files: `inspector/evidence.py`, additions to `inspector/build.py`, `tests/test_e
 
 Consumes frozen source features and graph. Produces enriched edge evidence, coarse crime areas, source/coverage summaries, case inputs and combined route outputs. Case routing returns ordered edge IDs, geometry, physical time/distance, score components and Dijkstra verification.
 
-- [ ] Write tests for centroid handling, absent evidence, familiarity nonnegativity, segmentation behavior and identical context on shared edges. Observe failures.
-- [ ] Implement declared fixed model, source association and neutral endpoint selection. Keep private case data local.
-- [ ] Compute both actual cases and record the public first case without tuning to expected results.
-- [ ] Run tests and commit model/case documentation, provenance and unresolved data gaps.
+- [x] Write tests for centroid handling, absent evidence, familiarity nonnegativity, segmentation behavior and identical context on shared edges. Observe failures.
+- [x] Implement declared fixed model, source association and neutral endpoint selection. Keep private case data local.
+- [x] Compute both actual cases and record the public first case without tuning to expected results.
+- [x] Run tests and commit model/case documentation, provenance and unresolved data gaps.
 
 ## Task3: Loopback map inspector
 
-Files: `inspector/server.py`, `web/index.html`, `web/app.js`, `web/styles.css`, pinned `web/vendor/leaflet` assets, `scripts/start.ps1`, `tests/test_server.py`.
+Files: `inspector/server.py`, `web/index.html`, `web/app.js`, `web/styles.css`, pinned `web/vendor/leaflet` assets, `run-inspector.ps1`, `tests/test_server.py`.
 
 Consumes local built dataset. HTTP interfaces: `/api/status`, `/api/layers/<allowed-name>`, `/api/route` and `/api/flags`, with documented request/response contracts. Static files are restricted to the web root. A* route requests include case/scenario and bounded known-edge IDs.
 
-- [ ] Write API tests for status/route shape, invalid case/layer, traversal attempts, request limits and local flag validation. Observe failures.
-- [ ] Implement source/edge inspector, layers, scenario/case selection, familiarity, local flags and exports. Avoid unsanitized source HTML.
-- [ ] Verify endpoint responses and browser behavior at1280px and375px with screenshots, including tile failure.
-- [ ] Commit the working browser checkpoint with commands, evidence and remaining limits.
+- [x] Write API tests for status/route shape, invalid case/layer, traversal attempts, request limits and local flag validation. Observe failures.
+- [x] Implement source/edge inspector, layers, scenario/case selection, familiarity, local flags and exports. Avoid unsanitized source HTML.
+- [x] Verify endpoint responses and browser behavior at1280px and375px with screenshots, including tile failure.
+- [x] Commit the working browser checkpoint with commands, evidence and remaining limits.
 
 ## Task4: Documentation, review and delivery
 
 Files: `README.md`, `docs/code-guide.md`, `docs/data-method.md`, `docs/development-log.md`, first-case report and verification evidence.
 
-- [ ] Explain every module and public function, run/rebuild/inspect commands, decisions and source licensing. Review changed code for behavior-preserving simplification.
-- [ ] Run full tests and browser QA. Check public diff for residential data, raw records, secrets and unexpected files.
-- [ ] Dispatch one fresh whole-change reviewer with baseline, plan, code/specialty instructions and evidence. Address material findings with reproducing tests.
+- [x] Explain every module and public function, run/rebuild/inspect commands, decisions and source licensing. Review changed code for behavior-preserving simplification.
+- [x] Run full tests and browser QA. Check public diff for residential data, raw records, secrets and unexpected files.
+- [x] Dispatch one fresh whole-change reviewer with baseline, plan, code/specialty instructions and evidence. Address material findings with reproducing tests.
 - [ ] Commit and push detailed checkpoints, start loopback app and open the actual inspector for the user. Report the observed result and material limitations.

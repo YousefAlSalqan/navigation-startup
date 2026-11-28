@@ -44,6 +44,8 @@ class Evidence:
     def __init__(self, sources, crimes, as_of):
         """Index real features and aggregate selected dated reports to actual areas."""
         self.as_of = date.fromisoformat(as_of)
+        if sources["police-areas"]["features"] and not crimes:
+            raise ValueError("Historical report source is unavailable, not zero observed history")
         self.records, self.layers, self.audit = {}, {}, {}
         counts, weighted, categories, seen = Counter(), defaultdict(float), defaultdict(Counter), set()
         excluded, matched = Counter(), set()

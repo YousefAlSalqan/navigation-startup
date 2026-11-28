@@ -16,7 +16,18 @@ HEURISTIC_MAX_MPS = 2.0
 MAX_SEGMENT_M = 20
 PEDESTRIAN = {"footway", "pedestrian", "path", "steps", "living_street"}
 SHARED = {"residential", "unclassified", "service", "tertiary", "tertiary_link", "secondary", "secondary_link", "primary", "primary_link", "road"}
-DENIED = {"no", "private", "use_sidepath"}
+DENIED = {"no", "private", "use_sidepath", "permit", "destination", "customers", "employees", "delivery", "agricultural", "forestry", "restricted", "emergency"}
+FOOT_ALLOWED = {"yes", "designated", "permissive", "official"}
+
+
+def pedestrian_restriction(tags):
+    """Apply foot-specific precedence at both nodes and ways without credentials."""
+    foot, access = tags.get("foot", ""), tags.get("access", "")
+    if foot in DENIED or access in DENIED and foot not in FOOT_ALLOWED:
+        return "pedestrian_access"
+    if any(tags.get(key) for key in ("access:conditional", "foot:conditional")) or tags.get("opening_hours", "24/7") not in {"", "24/7"}:
+        return "conditional_access_not_evaluated"
+    return None
 
 
 class NoPath(ValueError):
@@ -44,15 +55,16 @@ class Edge:
 def access_reason(tags):
     """Return an exclusion reason or None for this documented pedestrian subset."""
     highway, foot, access = tags.get("highway", ""), tags.get("foot", ""), tags.get("access", "")
-    explicit_foot = foot in {"yes", "designated", "permissive", "official"}
+    explicit_foot = foot in FOOT_ALLOWED
     if tags.get("area") == "yes":
         return "area_not_linear_topology"
     if highway not in PEDESTRIAN | SHARED and not (highway == "cycleway" and explicit_foot):
         return "unsupported_highway"
-    if foot in DENIED or (access in DENIED | {"customers", "destination"} and not explicit_foot):
-        return "pedestrian_access"
-    if any(tags.get(key) for key in ("access:conditional", "foot:conditional")) or tags.get("opening_hours", "24/7") not in {"", "24/7"}:
-        return "conditional_access_not_evaluated"
+    restriction = pedestrian_restriction(tags)
+    if restriction:
+        return restriction
+    if highway in SHARED and tags.get("sidewalk") == "separate":
+        return "separately_mapped_sidewalk_required"
     if tags.get("construction") not in {None, "no"}:
         return "construction"
     return None
@@ -78,7 +90,7 @@ class Graph:
     def from_osm(cls, data):
         """Create directed segments from actual OSM nodes and accepted ways."""
         all_nodes = {str(e["id"]): [e["lon"], e["lat"]] for e in data["elements"] if e["type"] == "node"}
-        blocked = {str(e["id"]) for e in data["elements"] if e["type"] == "node" and (e.get("tags", {}).get("foot") in DENIED or e.get("tags", {}).get("access") in DENIED)}
+        blocked = {str(e["id"]) for e in data["elements"] if e["type"] == "node" and pedestrian_restriction(e.get("tags", {}))}
         foot_restricted = {str(member["ref"]) for e in data["elements"] if e["type"] == "relation" and e.get("tags", {}).get("restriction:foot") for member in e.get("members", []) if member["type"] == "way"}
         source_node_count = len(all_nodes)
         edges, used, excluded = {}, set(), Counter()

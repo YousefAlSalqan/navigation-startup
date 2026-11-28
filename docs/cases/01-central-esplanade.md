@@ -32,7 +32,7 @@ There are 23 represented candidates in the bounded snapshot. Four require actual
 | 64065074 | 2,284.437 m |
 | 7098563999 | 2,634.239 m |
 | 64065060 | 2,792.356 m |
-| **8560955247** | **2,015.220 m** |
+| **8560955247** | **2,016.659 m** |
 
 The selected endpoint is frozen before the combined objective runs. The model cannot move the destination to obtain a preferred score. Its exact edge anchor also prevents snapping onto a disconnected level at the same map coordinate.
 
@@ -42,19 +42,19 @@ Familiarity is inactive. Day sets the lighting contribution to zero. The recomme
 
 | Quantity | Observed value |
 | --- | ---: |
-| Route distance | **2,032.667 m** |
-| Modeled physical walking time | **1,451.905 s**, or **24.198 min** |
-| Historical context contribution | 179.943 seconds-equivalent |
+| Route distance | **2,032.600 m** |
+| Modeled physical walking time | **1,451.857 s**, or **24.198 min** |
+| Historical context contribution | 179.923 seconds-equivalent |
 | Lighting contribution in day context | 0 |
-| OSM surface contribution | 0 |
+| OSM surface contribution | 0.125 seconds-equivalent |
 | Familiarity contribution while inactive | 0 |
-| Combined objective | **1,631.848 seconds-equivalent** |
-| Extra modeled physical time over internal time-only diagnostic | 12.462 s |
+| Combined objective | **1,631.905 seconds-equivalent** |
+| Extra modeled physical time over internal time-only diagnostic | 11.386 s |
 | A* versus Dijkstra objective difference | **0** |
 
-The internal time-only diagnostic is not a second user recommendation. Only the combined route is shown. The objective is not an ETA, harm probability or calibrated safety score. Zero surface contribution means the represented surface cue has no penalty, while current pavement condition remains unknown.
+The internal time-only diagnostic is not a second user recommendation. Only the combined route is shown. The objective is not an ETA, harm probability or calibrated safety score. The small surface contribution represents mapped surface cues. Current pavement condition remains unknown.
 
-Cambridge historical polygons cover **1,666.083 metres**, about **82.0%** of the route. The other 18.0% has unknown history with an explicit 0.5 prior. Every sampled midpoint has an inventory fixture record within 40 metres. That does not show that those fixtures work, provide enough light or are unobstructed. OSM surface tags are present along the represented route. Explicit pedestrian ways represent about 88.7% of the distance. Remaining sections use a shared-road representation that requires crossing/sidewalk verification.
+Cambridge historical polygons cover **1,666.016 metres**, about **82.0%** of the route. The other 18.0% has unknown history with an explicit 0.5 prior. Every sampled midpoint has an inventory fixture record within 40 metres. That does not show that those fixtures work, provide enough light or are unobstructed. OSM surface tags are present along the represented route. Explicit pedestrian ways represent about 96.4% of the distance. Remaining sections use a shared-road representation that requires crossing/sidewalk verification.
 
 The model does not establish that this journey is safe. It also cannot support the founder's expected ranking of this case against the residential/pub case. Evidence resolution, unknown history across jurisdictions and unmatched current illumination/condition make that conclusion unsupported.
 
@@ -71,6 +71,8 @@ OSM tags the park's hours as sunrise to sunset. The Esplanade Association's [cur
 **A partial endpoint edge needs partial costs.** The source inspector retains complete sampled-edge attributes. When a route uses only part of it, displayed route contributions use that actual portion and the raw record exposes both full-edge costs and route usage. CSV exports also retain partial lengths.
 
 No coefficients were tuned to force a benign/sketchy outcome after these discoveries. They are corrections to geometry/evidence interpretation, not attempts to obtain the founder's expected ranking.
+
+**A road had an explicitly separate sidewalk.** Independent review found 69.34 metres of the initial recommendation on primary-road geometry tagged `sidewalk=separate`. The revised importer excludes that longitudinal carriageway representation and retains the separately mapped footways and crossings. The final distance is 2,032.600 metres, with about 96.4% represented on explicit pedestrian ways. The remaining shared-road sections still require field review. This is a source representation correction, not a finding that an area is dangerous.
 
 ## How to verify it visually
 

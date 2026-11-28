@@ -69,6 +69,8 @@ async function main() {
     browser = await playwright.chromium.launch({ headless: true, ...(process.env.NAV_INSPECTOR_BROWSER_CHANNEL ? { channel: process.env.NAV_INSPECTOR_BROWSER_CHANNEL } : {}) });
     const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
     const page = await desktop.newPage();
+    const tileRequests = [];
+    page.on("request", (request) => { if (request.url().startsWith("https://tile.openstreetmap.org/")) tileRequests.push(request.url()); });
     observe(page);
     const started = Date.now();
     const response = await page.goto(base, { waitUntil: "domcontentloaded" });
@@ -99,6 +101,45 @@ async function main() {
     check("Exact-edge inspector exposes unknown conditions", await page.locator("#edge-content").innerText().then((text) => text.includes("Current condition: unknown")));
     check("Partial endpoint costs explain the route portion", await page.locator("#edge-content").innerText().then((text) => text.includes("Contributions below use only the route portion")));
     await screenshot(page, "desktop-edge-inspection.png");
+    for (const selector of ["#edge-export", "#layer-export"]) {
+      const downloadPromise = page.waitForEvent("download");
+      await page.locator(selector).click();
+      check(`${selector} evidence download succeeds`, !(await (await downloadPromise).failure()));
+    }
+
+    // Reproduce selection and close races with deliberately reordered responses.
+    const routeData = await page.request.post(`${base}/api/route`, { data: { case_id: "central-esplanade", scenario: "day" } }).then((response) => response.json());
+    const [firstId, secondId] = routeData.base_edge_ids;
+    let releaseEdge;
+    const edgeGate = new Promise((resolve) => { releaseEdge = resolve; });
+    await page.route("**/api/edge?**", async (request) => { if (new URL(request.request().url()).searchParams.get("id") === firstId) await edgeGate; await request.continue(); });
+    const oldRequested = page.waitForRequest((request) => request.url().includes("/api/edge?") && new URL(request.url()).searchParams.get("id") === firstId);
+    await page.locator("#segment-list button").nth(0).click();
+    await oldRequested;
+    await page.locator("#segment-list button").nth(1).click();
+    await page.waitForFunction((id) => document.querySelector("#edge-id").textContent === id, secondId);
+    const oldReturned = page.waitForResponse((response) => response.url().includes("/api/edge?") && new URL(response.url()).searchParams.get("id") === firstId);
+    releaseEdge();
+    await oldReturned;
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    check("Delayed edge cannot replace a newer selection", await page.locator("#edge-id").textContent() === secondId);
+    await page.unroute("**/api/edge?**");
+
+    let releaseClosed;
+    const closeGate = new Promise((resolve) => { releaseClosed = resolve; });
+    await page.route("**/api/edge?**", async (request) => { await closeGate; await request.continue(); });
+    const closingRequest = page.waitForRequest((request) => request.url().includes("/api/edge?"));
+    await page.locator("#segment-list button").nth(0).click();
+    await closingRequest;
+    await page.locator("#close-inspector").click();
+    const closedReturned = page.waitForResponse((response) => response.url().includes("/api/edge?"));
+    releaseClosed();
+    await closedReturned;
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    check("Closing a panel invalidates pending edge requests", await page.locator("#inspector").isHidden());
+    await page.unroute("**/api/edge?**");
+    await page.locator("#segment-list button").first().click();
+    await page.waitForSelector("#inspector:not([hidden])");
     await page.locator("#mark-familiar").click();
     await page.waitForFunction(() => document.querySelector("#profile-state").textContent.includes("familiarity active"));
     check("Familiarity recalculates one recommendation", await page.locator("#route-minutes").isVisible());
@@ -109,10 +150,29 @@ async function main() {
     await page.waitForFunction(() => document.querySelector("#status").textContent.includes("held"));
     check("Evening destination hold clears the old route", await page.locator("#route-summary").isHidden());
 
-    await page.locator("#case-select").selectOption("river-pub");
+    const privateAvailable = await page.locator('#case-select option[value="river-pub"]').count();
+    const tilesBeforePrivate = tileRequests.length;
+    if (privateAvailable) await page.locator("#case-select").selectOption("river-pub");
+    else { await page.locator('input[value="day"]').check(); }
     await routeReady(page);
-    check("Private journey selects verified pub independently", await page.locator("#destination-name").innerText() === "The Plough and Stars");
-    check("Evening lighting term is positive", await page.locator("#cost-breakdown").innerText().then((text) => /Light inventory support\s+[1-9]/.test(text)));
+    if (privateAvailable) {
+      const catalog = await page.request.get(`${base}/api/status`).then((response) => response.json());
+      const candidates = catalog.cases.find((item) => item.id === "river-pub").selection.candidates.filter((item) => !item.unreachable);
+      const nearest = candidates.reduce((best, item) => item.walking_distance_m < best.walking_distance_m ? item : best);
+      check("Private journey selects verified pub independently", await page.locator("#destination-name").innerText() === nearest.name);
+      check("Evening lighting term is positive", await page.locator("#cost-breakdown").innerText().then((text) => /Light inventory support\s+[1-9]/.test(text)));
+      check("Private view sends no new tile requests by default", tileRequests.length === tilesBeforePrivate && !(await page.locator("#private-tiles").isChecked()));
+      // Intercept opt-in tiles locally so this privacy test never sends the private
+      // viewport to a third party. Only the request gating is under test here.
+      await page.route("https://tile.openstreetmap.org/**", (request) => request.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII=", "base64") }));
+      const optedTile = page.waitForRequest((request) => request.url().startsWith("https://tile.openstreetmap.org/"));
+      await page.locator("#private-tiles").check();
+      await optedTile;
+      check("Private basemap requires explicit opt-in", tileRequests.length > tilesBeforePrivate);
+      await page.locator("#private-tiles").uncheck();
+      check("Local OSM attribution remains without remote tiles", await page.locator(".leaflet-control-attribution").textContent().then((text) => text.includes("OSM contributors")));
+      await page.unroute("https://tile.openstreetmap.org/**");
+    }
     for (const selector of ["#geojson-export", "#csv-export"]) {
       const downloadPromise = page.waitForEvent("download");
       await page.locator(selector).click();
@@ -126,6 +186,25 @@ async function main() {
     await page.locator('#flag-form button').click();
     await page.waitForFunction(() => document.querySelector("#flag-status").textContent.startsWith("Saved locally"));
     check("Local review flag saves", await page.locator("#flag-status").innerText().then((text) => text.includes("Source evidence and routing were not changed")));
+    await page.locator("#sources-button").click();
+    check("Saved observations remain readable", await page.locator("#source-list").innerText().then((text) => text.includes("Browser QA only")));
+    await page.locator("#close-sources").click();
+    let releaseFlag;
+    const flagGate = new Promise((resolve) => { releaseFlag = resolve; });
+    await page.route("**/api/flags", async (request) => { await flagGate; await request.continue(); });
+    const flagRequested = page.waitForRequest((request) => request.url().endsWith("/api/flags"));
+    await page.locator("#flag-note").fill("Browser QA delayed flag confirmation belongs to the submitted segment.");
+    await page.locator("#flag-form button").click();
+    await flagRequested;
+    const previousId = await page.locator("#edge-id").textContent();
+    await page.locator("#segment-list button").nth(1).click();
+    await page.waitForFunction((id) => document.querySelector("#edge-id").textContent !== id, previousId);
+    const flagReturned = page.waitForResponse((response) => response.url().endsWith("/api/flags"));
+    releaseFlag();
+    await flagReturned;
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    check("Flag confirmation cannot attach to a later edge selection", !(await page.locator("#flag-status").textContent()).startsWith("Saved locally"));
+    await page.unroute("**/api/flags");
     await page.locator("#close-inspector").click();
     await screenshot(page, "desktop-private-local-only.png");
 
@@ -136,6 +215,12 @@ async function main() {
     await routeReady(mobilePage);
     check("375px touch layout has no horizontal overflow", await mobilePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     check("Mobile map has useful height", await mobilePage.locator("#map").evaluate((node) => node.getBoundingClientRect().height >= 500));
+    await mobilePage.locator("#segment-details summary").click();
+    await mobilePage.locator("#segment-list button").first().tap();
+    await mobilePage.waitForSelector("#inspector:not([hidden])");
+    await mobilePage.locator("#mark-familiar").tap();
+    await mobilePage.waitForFunction(() => document.querySelector("#profile-state").textContent.includes("familiarity active"));
+    check("Touch selection and familiarity work", await mobilePage.locator("#route-summary").isVisible());
     await mobilePage.locator("#sources-button").click();
     check("Mobile source dialog fits viewport", await mobilePage.locator("#sources-dialog").evaluate((node) => node.getBoundingClientRect().width <= innerWidth));
     await mobilePage.keyboard.press("Escape");

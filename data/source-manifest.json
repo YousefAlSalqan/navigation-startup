@@ -1,5 +1,5 @@
 {
-  "built_utc": "2026-11-28T22:54:35.855852+00:00",
+  "built_utc": "2026-11-28T23:15:39.819376+00:00",
   "as_of": "2026-11-28",
   "osm_source_timestamp": "2026-11-27T21:21:21Z",
   "osm_pbf_sha256": "238d41eca99b67cb5ff189173bf2b60912b6578a502a43ab3d570133b4294faa",
@@ -12,99 +12,154 @@
   ],
   "sources": [
     {
+      "retrieved_utc": "2026-11-28T22:20:56.5023548Z",
+      "origin": "legacy snapshot matched to original research receipt by SHA-256",
       "id": "police-areas",
       "url": "https://raw.githubusercontent.com/cambridgegis/cambridgegis_data/main/Public_Safety/Police_Response_Districts/PUBLICSAFETY_PoliceResponseDistricts.geojson",
       "sha256": "4ba37867f73f79f749c15fe575800c0b7dac3e9c735fa90831358a21b4dae71b",
       "bytes": 321864,
-      "retrieved_utc": "2026-11-28T22:20:56.5023548Z",
+      "record_count": 117,
+      "accepted_utc": "2026-11-28T23:13:24.103277+00:00",
       "feature_count": 117,
       "license": "PDDL-1.0",
       "limitations": "CADRA matches all117 distinct crime reporting_area codes. Current boundary IDs do not verify historical boundary consistency. Area aggregate only, never incident locations."
     },
     {
+      "retrieved_utc": "2026-11-28T22:20:59.3333411Z",
+      "origin": "legacy snapshot matched to original research receipt by SHA-256",
       "id": "city-lights",
       "url": "https://raw.githubusercontent.com/cambridgegis/cambridgegis_data/main/Infra/Street_Lights/INFRA_StreetLights.geojson",
       "sha256": "43b387e3a6d54a35d600a67a1c4d7a525948560440be72a04aa7ff87ad93e2a2",
       "bytes": 2719480,
-      "retrieved_utc": "2026-11-28T22:20:59.3333411Z",
+      "record_count": 6117,
+      "accepted_utc": "2026-11-28T23:13:24.156343+00:00",
       "feature_count": 6117,
       "license": "PDDL-1.0",
       "limitations": "Mapped fixture inventory, no current working status or measured illuminance. Exported last_edited_date maximum2024-02-13 despite2025 dictionary edit."
     },
     {
+      "retrieved_utc": "2026-11-28T22:20:59.6164777Z",
+      "origin": "legacy snapshot matched to original research receipt by SHA-256",
       "id": "park-lights",
       "url": "https://raw.githubusercontent.com/cambridgegis/cambridgegis_data/main/Infra/Park_Lights/INFRA_ParkLights.geojson",
       "sha256": "1faac5b4ca90def2adfc0e1d258dca8d6e10fd13fba4bfa648587dcd89113514",
       "bytes": 336903,
-      "retrieved_utc": "2026-11-28T22:20:59.6164777Z",
+      "record_count": 858,
+      "accepted_utc": "2026-11-28T23:13:24.203911+00:00",
       "feature_count": 858,
       "license": "PDDL-1.0",
       "limitations": "Separate city park inventory. EditDate2014 throughout. No current operation or illumination measurements."
     },
     {
+      "retrieved_utc": "2026-11-28T22:20:59.9790734Z",
+      "origin": "legacy snapshot matched to original research receipt by SHA-256",
       "id": "noncity-lights",
       "url": "https://raw.githubusercontent.com/cambridgegis/cambridgegis_data/main/Infra/Street_Lights_Not_City_Owned/INFRA_StreetLightsNotCityOwned.geojson",
       "sha256": "dc132ee72a883d87cd2093eaf140e8faa9998f03b0642f7b653fe4860e5d00ad",
       "bytes": 236621,
-      "retrieved_utc": "2026-11-28T22:20:59.9790734Z",
+      "record_count": 1590,
+      "accepted_utc": "2026-11-28T23:13:24.221435+00:00",
       "feature_count": 1590,
       "license": "PDDL-1.0",
       "limitations": "2010 flyover, not field verified. Only ELEV property. Noncity owner/operation not recorded per feature."
     },
     {
+      "retrieved_utc": "2026-11-28T22:20:58.6532060Z",
+      "origin": "legacy snapshot matched to original research receipt by SHA-256",
       "id": "sidewalk-centerlines",
       "url": "https://raw.githubusercontent.com/cambridgegis/cambridgegis_data/main/Trans/Sidewalk_Centerlines/TRANS_SidewalkCenterlines.geojson",
       "sha256": "a501424349344dd1db5e103b3ed79918aff5077d9f028b3220a353c1b1dfae5a",
       "bytes": 10305866,
-      "retrieved_utc": "2026-11-28T22:20:58.6532060Z",
+      "record_count": 13412,
+      "accepted_utc": "2026-11-28T23:13:24.565670+00:00",
       "feature_count": 13412,
       "license": "PDDL-1.0",
       "limitations": "2010 flyover origins. Geometry and TYPE do not establish current legal access, connectivity or condition."
     },
     {
+      "retrieved_utc": "2026-11-28T22:21:03.0708384Z",
+      "origin": "legacy snapshot matched to original research receipt by SHA-256",
       "id": "sidewalk-polygons",
       "url": "https://raw.githubusercontent.com/cambridgegis/cambridgegis_data/main/Basemap/Sidewalks/BASEMAP_Sidewalks.geojson",
       "sha256": "5cead88552493e081de25455ba3909880cd21d5d7220616635bf0b6e32feb0f8",
       "bytes": 18282192,
-      "retrieved_utc": "2026-11-28T22:21:03.0708384Z",
+      "record_count": 17080,
+      "accepted_utc": "2026-11-28T23:13:25.340253+00:00",
       "feature_count": 17080,
       "license": "PDDL-1.0",
       "limitations": "2018 flyover origins and2026 dictionary edits, no documented current condition scale. Nine features have Point/LineString geometry and need exclusion from area joins."
     },
     {
+      "retrieved_utc": "2026-11-28T22:23:27.7189611Z",
+      "origin": "legacy snapshot matched to original research receipt by SHA-256",
       "id": "address-points",
       "url": "https://raw.githubusercontent.com/cambridgegis/cambridgegis_data/main/Address/Address_Points/ADDRESS_AddressPoints.geojson",
       "sha256": "e41678d368ca2f422d0670f0d5c1559bd40d1f32875f4e68f51d18ed67e4666d",
       "bytes": 7762773,
-      "retrieved_utc": "2026-11-28T22:23:27.7189611Z",
+      "record_count": 21124,
+      "accepted_utc": "2026-11-28T23:13:25.785938+00:00",
       "feature_count": 21124,
       "license": "PDDL-1.0",
       "limitations": "Local-only address lookup. Includes building, park and other addresses. Do not publish chosen residential origin or derived route."
     },
     {
+      "retrieved_utc": null,
+      "origin": "reviewed legacy cache, original transport receipt unavailable",
       "id": "cambridge-crime",
-      "url": "https://data.cambridgema.gov/Public-Safety/Crime-Reports/xuad-73uj",
+      "url": "https://data.cambridgema.gov/resource/xuad-73uj.json?%24select=file_number%2Cdate_of_report%2Ccrime%2Creporting_area%2Clocation&%24where=date_of_report+%3E%3D+%272024-01-01T00%3A00%3A00%27&%24limit=50000&%24order=date_of_report",
       "sha256": "4df1675c7947b82563650efa2518057c5b1fcca4060913a27344e961daeefabf",
       "bytes": 2999181,
-      "retrieved_utc": "2026-11-28",
+      "record_count": 18016,
+      "accepted_utc": "2026-11-28T23:13:25.911103+00:00",
+      "query": {
+        "where": "date_of_report >= '2024-01-01T00:00:00'",
+        "limit": 50000,
+        "order": "date_of_report"
+      },
+      "expected_count": 18016,
       "license": "Cambridge open data terms",
-      "limitations": "Report dates, area centroids and 100-block descriptions. No exact incident coordinates or exposure denominator. Snapshot ends October 2026."
+      "limitations": "Report dates, area centroids and 100-block descriptions. No exact incident coordinates or exposure denominator. Latest report: 2026-10-31T23:29:00.000."
     },
     {
+      "retrieved_utc": "2026-11-28T23:12:03.106986+00:00",
+      "origin": "accepted acquisition",
       "id": "dcr-lights-bounded",
-      "url": "https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DCR/Streetlights_NoEdits_Public/FeatureServer/0",
-      "sha256": "89d94b4a50d72c34abb91bd8e4e1b6175a4dbe03788797b5d407c023f05b2369",
-      "bytes": 948427,
-      "retrieved_utc": "2026-11-28",
+      "url": "https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DCR/Streetlights_NoEdits_Public/FeatureServer/0/query",
+      "sha256": "13a3ad9e9bdab12c2ffef361f4e9f837bd6c19f4b48168e02496f9d2c28292ac",
+      "bytes": 1158613,
+      "record_count": 1946,
+      "accepted_utc": "2026-11-28T23:12:03.106986+00:00",
+      "query": {
+        "f": "json",
+        "where": "1=1",
+        "geometry": "-71.135,42.345,-71.06,42.38",
+        "geometryType": "esriGeometryEnvelope",
+        "inSR": 4326,
+        "spatialRel": "esriSpatialRelIntersects",
+        "returnIdsOnly": "true"
+      },
+      "id_count": 1946,
+      "id_completeness_checked_utc": "2026-11-28T23:12:03.106986+00:00",
       "license": "Reuse rights unresolved. Raw data remains local.",
-      "limitations": "1,597 returned IDs checked against the bounded ID query. Inventory, not operation or illumination."
+      "limitations": "1946 inventory records. IDs checked against the bounded query at acceptance. Operation and illumination unknown."
     },
     {
+      "retrieved_utc": null,
+      "origin": "reviewed legacy cache, original transport receipt unavailable",
       "id": "osm-network",
       "url": "https://download.geofabrik.de/north-america/us/massachusetts-latest.osm.pbf",
       "sha256": "30824a79045710fe68da2d727d1e4d9b905e463ae16678be3edf55eaa13c15c1",
       "bytes": 16205174,
-      "retrieved_utc": "2026-11-28",
+      "record_count": 132954,
+      "accepted_utc": "2026-11-28T23:13:28.320090+00:00",
+      "kind": "derived bounded PBF extract",
+      "bbox": [
+        -71.135,
+        42.345,
+        -71.06,
+        42.38
+      ],
+      "parent_pbf_sha256": "238d41eca99b67cb5ff189173bf2b60912b6578a502a43ab3d570133b4294faa",
       "license": "ODbL-1.0",
       "limitations": "Bounded extract. Missing references at the clip boundary stay disconnected. Pedestrian rules are an explicitly limited subset."
     }
@@ -112,18 +167,23 @@
   "graph_audit": {
     "excluded": {
       "unsupported_highway": 4707,
-      "missing_or_blocked_segment": 3205,
-      "pedestrian_access": 798,
+      "missing_or_blocked_segment": 3143,
+      "separately_mapped_sidewalk_required": 214,
+      "pedestrian_access": 835,
       "area_not_linear_topology": 162,
       "construction": 10,
       "conditional_access_not_evaluated": 2
     },
     "source_nodes": 105422,
-    "nodes": 102807,
-    "derived_sampling_nodes": 31484,
+    "nodes": 101531,
+    "derived_sampling_nodes": 30837,
     "max_sampling_segment_m": 20,
-    "directed_edges": 231320,
-    "osm_input_sha256": "30824a79045710fe68da2d727d1e4d9b905e463ae16678be3edf55eaa13c15c1"
+    "directed_edges": 227734,
+    "osm_input_sha256": "30824a79045710fe68da2d727d1e4d9b905e463ae16678be3edf55eaa13c15c1",
+    "import_code_sha256": {
+      "inspector/graph.py": "926103e83bbb825877720f7aeebd8b6441b9edb1d9398b16d02103b32af2f3ef",
+      "inspector/geo.py": "771c30d6eb55099247e52d670e15750aaa294009ef87c24b91d14cfca6a4e608"
+    }
   },
   "evidence_audit": {
     "crime_input_rows": 18016,
@@ -134,7 +194,7 @@
       "outside_window": 357,
       "missing_area": 1
     },
-    "light_records": 10162,
+    "light_records": 10511,
     "sidewalk_polygons": 17071,
     "sidewalk_rejected_geometries": {
       "Point": 5,

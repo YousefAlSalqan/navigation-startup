@@ -11,13 +11,15 @@ import json
 from pathlib import Path
 import time
 
-from .acquire import RAW, ROOT, SOURCES, CAMBRIDGE_BASE, OSM_URL, digest, save_json
+from .acquire import RAW, ROOT, SOURCES, digest, save_json, verify_sources
 from .evidence import Evidence, MODEL, collection
 from .geo import contains, distance
 from .graph import Edge, Graph, MAX_SEGMENT_M, NoPath
 
 BUILT = ROOT / ".local" / "built"
 AS_OF = "2026-11-28"
+BUILD_CODE = ("inspector/geo.py", "inspector/graph.py", "inspector/evidence.py", "inspector/build.py")
+REQUIRED_SOURCES = (*SOURCES, "cambridge-crime", "dcr-lights-bounded", "osm-network")
 # A public street-corner reference, not the underground Central station centroid.
 CENTRAL = [-71.1038, 42.3652]
 PUBS = [
@@ -217,20 +219,20 @@ def source_manifest(osm, evidence, graph):
     """Publish hashes and source limitations, excluding local paths and private trips."""
     reference_path = RAW / "cambridge-source-manifest.json"
     reference = {row["id"]: row for row in read_json(reference_path)["datasets"]} if reference_path.exists() else {}
+    receipts = verify_sources(REQUIRED_SOURCES)
     sources = []
-    for name, relative in SOURCES.items():
+    for name in SOURCES:
         path = RAW / f"{name}.geojson"
         prior = reference.get(name, {})
-        sources.append({"id": name, "url": CAMBRIDGE_BASE + relative, "sha256": digest(path), "bytes": path.stat().st_size,
-                        "retrieved_utc": prior.get("retrievedUtc", "see local acquisition record"), "feature_count": len(read_json(path)["features"]), "license": "PDDL-1.0",
+        receipt = receipts[name]
+        sources.append({**receipt, "feature_count": receipt["record_count"], "license": "PDDL-1.0",
                         "limitations": prior.get("limitations", "Inventory geometry does not establish current physical condition or access.")})
-    for name, filename, url, license_text, limitation in [
-        ("cambridge-crime", "cambridge-crime.json", "https://data.cambridgema.gov/Public-Safety/Crime-Reports/xuad-73uj", "Cambridge open data terms", "Report dates, area centroids and 100-block descriptions. No exact incident coordinates or exposure denominator. Snapshot ends October 2026."),
-        ("dcr-lights-bounded", "dcr-lights-bounded.geojson", "https://arcgisserver.digital.mass.gov/arcgisserver/rest/services/DCR/Streetlights_NoEdits_Public/FeatureServer/0", "Reuse rights unresolved. Raw data remains local.", "1,597 returned IDs checked against the bounded ID query. Inventory, not operation or illumination."),
-        ("osm-network", "osm-network.json", OSM_URL, "ODbL-1.0", "Bounded extract. Missing references at the clip boundary stay disconnected. Pedestrian rules are an explicitly limited subset."),
+    for name, license_text, limitation in [
+        ("cambridge-crime", "Cambridge open data terms", f"Report dates, area centroids and 100-block descriptions. No exact incident coordinates or exposure denominator. Latest report: {evidence.audit['crime_latest_report']}."),
+        ("dcr-lights-bounded", "Reuse rights unresolved. Raw data remains local.", f"{receipts['dcr-lights-bounded']['record_count']} inventory records. IDs checked against the bounded query at acceptance. Operation and illumination unknown."),
+        ("osm-network", "ODbL-1.0", "Bounded extract. Missing references at the clip boundary stay disconnected. Pedestrian rules are an explicitly limited subset."),
     ]:
-        path = RAW / filename
-        sources.append({"id": name, "url": url, "sha256": digest(path), "bytes": path.stat().st_size, "retrieved_utc": "2026-11-28", "license": license_text, "limitations": limitation})
+        sources.append({**receipts[name], "license": license_text, "limitations": limitation})
     return {"built_utc": datetime.now(timezone.utc).isoformat(), "as_of": AS_OF, "osm_source_timestamp": osm["source_timestamp"], "osm_pbf_sha256": osm["pbf_sha256"], "osm_parser_version": osm["parser_version"], "bbox": osm["bbox"], "sources": sources, "graph_audit": graph.audit, "evidence_audit": evidence.audit, "model": MODEL, "park_policy": PARK_POLICY}
 
 
@@ -241,21 +243,26 @@ def main():
     args = parser.parse_args()
     BUILT.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
+    verify_sources(REQUIRED_SOURCES)
     osm = read_json(RAW / "osm-network.json")
     graph_path = BUILT / "graph.json"
     input_hash = digest(RAW / "osm-network.json")
     cached = read_json(graph_path) if graph_path.exists() else None
+    import_code = {name: digest(ROOT / name) for name in ("inspector/graph.py", "inspector/geo.py")}
     reusable = (cached and not args.rebuild_graph
                 and cached["audit"].get("osm_input_sha256") == input_hash
+                and cached["audit"].get("import_code_sha256") == import_code
                 and cached["audit"].get("max_sampling_segment_m") == MAX_SEGMENT_M)
     graph = Graph.from_dict(cached) if reusable else Graph.from_osm(osm)
     graph.audit["osm_input_sha256"] = input_hash
+    graph.audit["import_code_sha256"] = import_code
     save_json(graph_path, graph.to_dict())
     sources = {name: read_json(RAW / f"{name}.geojson") for name in SOURCES}
     sources["dcr-lights-bounded"] = read_json(RAW / "dcr-lights-bounded.geojson")
     evidence = Evidence(sources, read_json(RAW / "cambridge-crime.json"), AS_OF)
     evidence.attach(graph.edges, graph.nodes)
     save_json(BUILT / "evidence.json", evidence.to_dict())
+    save_json(BUILT / "centerlines.json", sources["sidewalk-centerlines"])
     print(json.dumps({"graph": graph.audit, "evidence": evidence.audit}), flush=True)
     cases, park = build_cases(graph, osm, sources["address-points"]["features"])
     save_json(BUILT / "cases.json", cases)
@@ -275,8 +282,8 @@ def main():
     save_json(ROOT / "data" / "source-manifest.json", manifest, indent=2)
     # This local completion marker detects an interrupted/mixed build at startup.
     # Hashes of residential case products are intentionally not published.
-    products = {name: digest(BUILT / name) for name in ("graph.json", "evidence.json", "cases.json", "park.json", "reports.json")}
-    save_json(BUILT / "build-manifest.json", {"products": products, "public_manifest_sha256": digest(ROOT / "data" / "source-manifest.json")})
+    products = {name: digest(BUILT / name) for name in ("graph.json", "evidence.json", "cases.json", "park.json", "reports.json", "centerlines.json")}
+    save_json(BUILT / "build-manifest.json", {"products": products, "public_manifest_sha256": digest(ROOT / "data" / "source-manifest.json"), "build_code": {name: digest(ROOT / name) for name in BUILD_CODE}})
     print(json.dumps({"build_seconds": round(time.perf_counter() - started, 2), "case_count": len(cases)}), flush=True)
 
 

@@ -20,14 +20,14 @@ Open **http://127.0.0.1:8765** in your browser. The launcher can use the Codex a
 .\run-inspector.ps1 -Python 'C:\Path\To\Python312\python.exe'
 ```
 
-The service binds only to loopback. Stop it with Ctrl+C. There is no cloud deployment or API key. The local server uses Python's standard library. Leaflet 1.9.4 is vendored for browser rendering. Visible basemap tiles require Internet access, but local routes and source layers work if tiles fail.
+The service binds only to loopback. Stop a foreground run with Ctrl+C. There is no cloud deployment or API key. The server uses Python's standard library. Leaflet 1.9.4 renders the map. Public basemap tiles require Internet access. Private journeys use local graph/evidence by default, with explicit optional external-tile opt-in. Attribution remains visible with tiles off.
 
 ## Inspect the first journeys
 
 1. Choose **Central Square to the Esplanade** in the day scenario. The route follows the represented Mass Ave / Harvard Bridge access and connected ramp to a ground park path.
 2. Toggle graph, nodes/sampling points, reporting areas, fixtures and sidewalk layers. Click a route or graph segment, or use the keyboard segment list.
 3. Review source IDs, dates, raw attributes, unknowns and component costs. Mark a known segment familiar or save a local observation. Neither rewrites source evidence.
-4. Export route GeoJSON, per-part CSV or the source manifest. Residential exports and screenshots may reveal the local origin. Keep them local.
+4. Export route GeoJSON, per-part CSV, a bounded graph/source layer, selected-edge evidence or the source manifest. Layer exports retain direction/IDs and report truncation. Residential exports and screenshots may reveal the local origin. Keep them local.
 
 The second case uses the founder's privately configured Cambridge River Street origin. It selects **The Plough and Stars** by minimum walking distance among three verified pub candidates, before applying preferences. That list is not exhaustive. Residential configuration, derived routes and saved profile are ignored by Git.
 
@@ -46,7 +46,7 @@ python -m inspector.server
 
 If the `python` alias is unavailable, substitute an absolute interpreter path. Acquisition accepts `--pbf 'C:\Path\massachusetts.osm.pbf'` to reuse a real PBF. Keep exact raw files to reproduce their hashes. A later moving `latest` download is a refresh, not exact reproduction.
 
-Snapshots are reused by default. `python -m inspector.acquire --refresh` fetches new sources explicitly. Rebuild afterward. Use `python -m inspector.build --rebuild-graph` after editing graph import rules. Startup rejects mixed/incomplete build products.
+Accepted snapshots are reused by default. Source receipts preserve query, timestamp, hash and count. `python -m inspector.acquire --refresh` fetches new sources explicitly. Staged schema/count/ID/PBF checks run before promotion. Rebuild afterward. Import/geometry code hashes invalidate stale graph caches. Startup rejects mixed products or changed build logic. Reviewed legacy snapshots require explicit `--adopt-cache`, with unknown transport dates labeled honestly.
 
 For a local residential case, create `.local/private-cases.json` with your own address:
 
@@ -54,7 +54,7 @@ For a local residential case, create `.local/private-cases.json` with your own a
 { "origin_address": "YOUR CAMBRIDGE ADDRESS" }
 ```
 
-The builder requires one exact normalized primary-entrance match in the official address data. Ambiguous/missing matches fail for review. Without that file, the public case still builds. Never commit a real residential configuration or derived private products.
+The builder requires one exact normalized primary-entrance match in official address data. Ambiguous/missing matches fail for review. Without that file, the public case still builds. Never commit residential configuration or private products. Review flags survive graph refreshes as read-only prior snapshots in **Sources & method**. New graphs start with inactive familiarity.
 
 ## Engineering record
 
@@ -66,7 +66,7 @@ The builder requires one exact normalized primary-entrance match in the official
 | [First public case](docs/cases/01-central-esplanade.md) | Actual input, endpoint, selection, measured output, corrections and field-check priorities. |
 | [Development ledger](docs/development-log.md) | Detailed checkpoints, validation evidence and rulings. [Source manifest](data/source-manifest.json) records hashes and counts. |
 
-The graph has **102,807 nodes and 231,320 directed edges**, including **31,484 explicit sampling nodes** along original geometry. It preserves source connectivity and parallel ways. There is no inferred free-space navigation mesh. Source audits include 18,016 crime rows, 117 reporting polygons, 10,162 fixture records and 17,071 valid sidewalk polygons.
+The graph has **101,531 nodes and 227,734 directed edges**, including **30,837 explicit sampling nodes** along original geometry. It preserves source connectivity and parallel ways. There is no inferred free-space navigation mesh. Source audits include 18,016 crime rows, 117 reporting polygons, 10,511 fixture records and 17,071 valid sidewalk polygons.
 
 Crime remains area-level reported context. Fixtures do not prove illumination. Surface tags do not establish current condition. Familiarity is explicit and inactive by default. Coefficients are uncalibrated prototype preferences declared before case evaluation. The [data method](docs/data-method.md) explains how coverage can influence the objective.
 

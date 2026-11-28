@@ -34,13 +34,15 @@ class ServerTests(unittest.TestCase):
         store.evidence = Evidence(sources, [], "2026-11-28")
         store.evidence.attach(store.graph.edges, store.graph.nodes)
         store.cases = {"test": {"id": "test", "private": True, "origin": {"point": [-71.1, 42.36]}, "destination": {"point": [-71.099, 42.36]}}}
-        store.manifest, store.snapshot = {"fixture": "isolated test"}, "fixture-sha"
+        store.manifest, store.snapshot = {"fixture": "isolated test", "osm_source_timestamp": "test fixture"}, "fixture-sha"
+        store.osm_snapshot = "fixture-osm-sha"
         store.layers = store.evidence.layers
         store.indexes = {key: SpatialIndex(value["features"], lambda f: coordinate_bounds(f["geometry"]["coordinates"])) for key, value in store.layers.items()}
         store.node_index = SpatialIndex(list(store.graph.nodes.items()), lambda item: (*item[1], *item[1]))
         store.lock = threading.Lock()
         store.state_path = Path(cls.temp.name) / "state.json"
         store.state = {"snapshot": store.snapshot, "known_edges": [], "flags": []}
+        store.history = {store.snapshot: store.state}
         cls.store = store
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store))
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -109,6 +111,7 @@ class ServerTests(unittest.TestCase):
         status, _, body = self.request("/api/familiarity", {"known_edges": [key]})
         self.assertEqual(status, 200)
         self.assertEqual(len(json.loads(body)["known_edges"]), 2)
+        self.assertGreater(json.loads(body)["revision"], 0)
         self.assertTrue(self.store.state_path.exists())
         self.assertEqual(json.dumps(self.store.evidence.records, sort_keys=True), evidence_before)
         self.request("/api/familiarity", {"known_edges": []})
@@ -135,15 +138,93 @@ class ServerTests(unittest.TestCase):
             manifest = root / "data" / "source-manifest.json"
             save_json(manifest, {"fixture": True})
             products = {}
-            for name in ("graph.json", "evidence.json", "cases.json", "park.json", "reports.json"):
+            for name in ("graph.json", "evidence.json", "cases.json", "park.json", "reports.json", "centerlines.json"):
                 save_json(built / name, {"fixture": name})
                 products[name] = digest(built / name)
-            save_json(built / "build-manifest.json", {"products": products, "public_manifest_sha256": digest(manifest)})
+            code = {}
+            for name in ("inspector/geo.py", "inspector/graph.py", "inspector/evidence.py", "inspector/build.py"):
+                path = root / name
+                path.parent.mkdir(exist_ok=True)
+                path.write_text("fixture source", encoding="utf-8")
+                code[name] = digest(path)
+            save_json(built / "build-manifest.json", {"products": products, "public_manifest_sha256": digest(manifest), "build_code": code})
             with patch("inspector.server.ROOT", root), patch("inspector.server.BUILT", built):
                 validate_build()
                 save_json(built / "graph.json", {"changed": True})
                 with self.assertRaisesRegex(ValueError, "graph.json changed"):
                     validate_build()
+
+    def test_failed_review_write_does_not_commit_in_memory(self):
+        """A disk failure must not announce or retain a note that was never persisted."""
+        key = next(iter(self.store.graph.edges))
+        before = json.dumps(self.store.state, sort_keys=True)
+        with patch("inspector.server.save_json", side_effect=OSError("disk unavailable")):
+            with self.assertRaises(OSError):
+                self.store.update_state({"edge_id": key, "note": "Must not survive failed persistence"}, "flags")
+        self.assertEqual(json.dumps(self.store.state, sort_keys=True), before)
+
+    def test_refresh_preserves_prior_snapshot_observations(self):
+        """Saving against a new graph must retain readable, identified old notes."""
+        with tempfile.TemporaryDirectory() as directory:
+            state_path = Path(directory) / "review.json"
+            old = {"snapshot": "previous-snapshot", "known_edges": [], "flags": [{"edge_id": "old-edge", "note": "Prior field observation", "created_utc": "2026-01-01", "status": "unverified observation"}]}
+            save_json(state_path, old)
+            real_read = json.loads
+            def read(path):
+                """Supply only isolated graph/catalog fixtures to the real Store initializer."""
+                path = Path(path)
+                if path == state_path:
+                    return real_read(path.read_text(encoding="utf-8"))
+                if path.name == "source-manifest.json":
+                    return {"sources": [{"id": "osm-network", "sha256": "new-snapshot"}]}
+                if path.name == "cases.json":
+                    return self.store.cases
+                return collection([])
+            with patch("inspector.server.validate_build"), patch("inspector.server.read_json", side_effect=read), patch("inspector.server.Graph.from_dict", return_value=self.store.graph), patch("inspector.server.Evidence.from_dict", return_value=self.store.evidence):
+                refreshed = Store(state_path)
+            key = next(iter(self.store.graph.edges))
+            refreshed.update_state({"edge_id": key, "note": "New snapshot note"}, "flags")
+            self.assertIn("Prior field observation", state_path.read_text(encoding="utf-8"))
+            self.assertIn("previous-snapshot", json.dumps(refreshed.status()))
+            original_audit = dict(self.store.graph.audit)
+            try:
+                self.store.graph.audit = {**original_audit, "import_code_sha256": {"graph.py": "changed semantics"}}
+                with patch("inspector.server.validate_build"), patch("inspector.server.read_json", side_effect=read), patch("inspector.server.Graph.from_dict", return_value=self.store.graph), patch("inspector.server.Evidence.from_dict", return_value=self.store.evidence):
+                    changed_code = Store(state_path)
+                self.assertNotEqual(changed_code.snapshot, refreshed.snapshot)
+                self.assertIn("New snapshot note", json.dumps(changed_code.status()))
+            finally:
+                self.store.graph.audit = original_audit
+
+    def test_displayed_centerlines_come_from_the_completed_build(self):
+        """A new raw download must not replace a layer under old snapshot provenance."""
+        def read(path):
+            """Give distinguishable raw/build features to the real store constructor."""
+            path = Path(path)
+            if path.name == "source-manifest.json":
+                return {"sources": [{"id": "osm-network", "sha256": "fixture-sha"}]}
+            if path.name == "cases.json":
+                return self.store.cases
+            if "centerlines" in path.name:
+                return collection([{"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[-71.1, 42.36], [-71.099, 42.36]]}, "properties": {"origin": "built" if path.suffix == ".json" else "raw"}}])
+            return collection([])
+        with tempfile.TemporaryDirectory() as directory, patch("inspector.server.validate_build"), patch("inspector.server.read_json", side_effect=read), patch("inspector.server.Graph.from_dict", return_value=self.store.graph), patch("inspector.server.Evidence.from_dict", return_value=self.store.evidence):
+            store = Store(Path(directory) / "state.json")
+        self.assertEqual(store.layers["centerlines"]["features"][0]["properties"]["origin"], "built")
+
+    def test_bounded_graph_and_edge_evidence_exports_keep_identity(self):
+        """Independent inspection downloads retain direction, geometry and provenance."""
+        status, _, body = self.request("/api/export/layer.geojson?layer=graph&bbox=-71.101,42.359,-71.098,42.361")
+        graph = json.loads(body)
+        self.assertEqual(status, 200)
+        self.assertEqual(len(graph["features"][0]["properties"]["directed_edges"]), 2)
+        self.assertIn("provenance", graph)
+        key = next(iter(self.store.graph.edges))
+        status, _, body = self.request("/api/export/edge.geojson?" + urlencode({"id": key, "scenario": "day"}))
+        edge = json.loads(body)["features"][0]
+        self.assertEqual(status, 200)
+        self.assertEqual(edge["properties"]["edge"]["id"], key)
+        self.assertEqual(edge["properties"]["evidence"]["lighting"]["operating_status"], "unknown")
 
 
 if __name__ == "__main__":

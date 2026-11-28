@@ -20,6 +20,8 @@ The [historical crime proposal](02-research/historical-crime-routing-proposal.md
 
 The focused [routing algorithm note](02-research/routing-algorithm-note.md) compares A* and Dijkstra, proposes the pedestrian graph and cost model, and explains multiple-route, time-dependent and hard-detour constraints. It precedes a full product specification.
 
+The [Cambridge and Esplanade source preflight](02-research/cambridge-source-preflight.md) identifies real map and evidence sources for the founder's local test cases. Cambridge crime locations are approximate, and source ownership and observation dates constrain the proposed graph inspection prototype. Graph construction and implementation remain unstarted.
+
 ## Research status
 
 Research date: November 28, 2026. Vendor descriptions establish advertised features, not independently measured performance. Prices vary by country and purchase channel. Market calculations distinguish published counts from assumptions.

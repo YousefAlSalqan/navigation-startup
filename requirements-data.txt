@@ -1,3 +1,9 @@
 # Import-only OSM PBF parser. The app server itself uses Python's standard library.
-# Exact environment versions and downloaded source hashes enter the build manifest.
+# Pinned import environment recorded from the actual Windows Python 3.12 build.
+# Wheel hashes/platform evidence: data/import-environment.json.
 osmium==4.3.2
+requests==2.34.2
+charset-normalizer==3.5.3
+idna==3.20
+urllib3==2.8.0
+certifi==2026.11.20

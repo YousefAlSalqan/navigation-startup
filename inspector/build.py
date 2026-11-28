@@ -14,7 +14,7 @@ import time
 from .acquire import RAW, ROOT, SOURCES, CAMBRIDGE_BASE, OSM_URL, digest, save_json
 from .evidence import Evidence, MODEL, collection
 from .geo import contains, distance
-from .graph import Edge, Graph, NoPath
+from .graph import Edge, Graph, MAX_SEGMENT_M, NoPath
 
 BUILT = ROOT / ".local" / "built"
 AS_OF = "2026-11-28"
@@ -96,18 +96,30 @@ def resolve_address(address, features):
 def nearest_park_entry(graph, geometry):
     """Choose the closest reachable boundary entry by physical walking distance.
 
-    Candidates are real nodes where a supported explicit pedestrian way moves
-    from outside to inside the source park boundary. The straight-line lower
+    Candidates are ground-path boundary entries or the ground end of a connected
+    bridge/ramp inside the park. A bridge deck merely crossing the park's polygon
+    is not an entrance. The straight-line lower
     bound lets us stop checking candidates once none can improve the best route.
     This is nearest within represented candidates, not a field access warranty.
     """
     inside = {key: contains(point, geometry) for key, point in graph.nodes.items()}
     candidates = {}
+    def elevated(edge):
+        """Identify tagged bridges without inventing a connection from their projection."""
+        return edge.tags.get("bridge", "no") != "no"
     for edge in graph.edges.values():
         if edge.tags.get("highway") not in {"footway", "path", "steps", "pedestrian", "cycleway"}:
             continue
+        if elevated(edge):
+            continue
+        node = None
+        method = None
         if not inside[edge.u] and inside[edge.v]:
-            candidates[edge.v] = {"node_id": edge.v, "way_id": edge.way_id, "point": graph.nodes[edge.v]}
+            node, method = edge.v, "ground path crosses the park boundary"
+        elif inside[edge.u] and any(elevated(graph.edges[key]) for key in graph.adjacency[edge.u]):
+            node, method = edge.u, "connected bridge/ramp meets a ground park path"
+        if node is not None:
+            candidates[node] = {"node_id": node, "way_id": edge.way_id, "edge_id": edge.id, "point": graph.nodes[node], "method": method}
     origin_snap = graph.snap(CENTRAL)["point"]
     ordered = sorted(candidates.values(), key=lambda item: (distance(origin_snap, item["point"]), item["node_id"]))
     checked, best = [], None
@@ -115,7 +127,7 @@ def nearest_park_entry(graph, geometry):
         if best and distance(origin_snap, candidate["point"]) > best["walking_distance_m"]:
             break
         try:
-            route = graph.route_points(CENTRAL, candidate["point"], metric="distance")
+            route = graph.route_points(CENTRAL, candidate["point"], metric="distance", target_edge_id=candidate["edge_id"])
             row = {**candidate, "walking_distance_m": route["distance_m"]}
             checked.append(row)
             if best is None or row["walking_distance_m"] < best["walking_distance_m"]:
@@ -169,8 +181,9 @@ def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), v
         raise NoPath("Evening park-destination route held: published hours have a walk-through exception, but this journey ends at the park. Verify destination access before enabling it.")
     cost = lambda edge: evidence.cost(edge, scenario, known_edges)
     start, target = case["origin"]["point"], case["destination"]["point"]
+    anchors = {"start_edge_id": case["origin"].get("edge_id"), "target_edge_id": case["destination"].get("edge_id")}
     started = time.perf_counter()
-    route = graph.route_points(start, target, "combined", cost)
+    route = graph.route_points(start, target, "combined", cost, **anchors)
     route["search_ms"] = round((time.perf_counter() - started) * 1000, 2)
     totals = defaultdict(float)
     coverage = defaultdict(float)
@@ -192,10 +205,10 @@ def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), v
                   "familiarity_active": bool(known_edges), "known_edge_count": len(known_edges), "model": MODEL,
                   "notice": "Experimental evidence-weighted walking preference. Not a safety prediction. Endpoint snap approaches and current conditions need field verification."})
     if verify:
-        check = graph.route_points(start, target, "combined", cost, use_heuristic=False)
+        check = graph.route_points(start, target, "combined", cost, use_heuristic=False, **anchors)
         if abs(check["cost"] - route["cost"]) > 1e-6:
             raise AssertionError("A* and Dijkstra disagree on the optimal cost")
-        fastest = graph.route_points(start, target, "time")
+        fastest = graph.route_points(start, target, "time", **anchors)
         route["verification"] = {"dijkstra_cost": check["cost"], "cost_difference": check["cost"] - route["cost"], "dijkstra_expanded": check["expanded_nodes"], "time_only_seconds": fastest["seconds"], "extra_physical_seconds": route["seconds"] - fastest["seconds"]}
     return route
 
@@ -230,7 +243,13 @@ def main():
     started = time.perf_counter()
     osm = read_json(RAW / "osm-network.json")
     graph_path = BUILT / "graph.json"
-    graph = Graph.from_dict(read_json(graph_path)) if graph_path.exists() and not args.rebuild_graph else Graph.from_osm(osm)
+    input_hash = digest(RAW / "osm-network.json")
+    cached = read_json(graph_path) if graph_path.exists() else None
+    reusable = (cached and not args.rebuild_graph
+                and cached["audit"].get("osm_input_sha256") == input_hash
+                and cached["audit"].get("max_sampling_segment_m") == MAX_SEGMENT_M)
+    graph = Graph.from_dict(cached) if reusable else Graph.from_osm(osm)
+    graph.audit["osm_input_sha256"] = input_hash
     save_json(graph_path, graph.to_dict())
     sources = {name: read_json(RAW / f"{name}.geojson") for name in SOURCES}
     sources["dcr-lights-bounded"] = read_json(RAW / "dcr-lights-bounded.geojson")
@@ -253,7 +272,11 @@ def main():
     save_json(BUILT / "reports.json", reports)
     manifest = source_manifest(osm, evidence, graph)
     (ROOT / "data").mkdir(exist_ok=True)
-    save_json(ROOT / "data" / "source-manifest.json", manifest)
+    save_json(ROOT / "data" / "source-manifest.json", manifest, indent=2)
+    # This local completion marker detects an interrupted/mixed build at startup.
+    # Hashes of residential case products are intentionally not published.
+    products = {name: digest(BUILT / name) for name in ("graph.json", "evidence.json", "cases.json", "park.json", "reports.json")}
+    save_json(BUILT / "build-manifest.json", {"products": products, "public_manifest_sha256": digest(ROOT / "data" / "source-manifest.json")})
     print(json.dumps({"build_seconds": round(time.perf_counter() - started, 2), "case_count": len(cases)}), flush=True)
 
 

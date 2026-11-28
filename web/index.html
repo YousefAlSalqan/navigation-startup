@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Local inspection workbench. Every data value is populated from the loopback API. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Navigation · Evidence inspector</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/vendor/leaflet/leaflet.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#case-select">Skip to journey controls</a>
+  <header class="topbar">
+    <div class="identity"><span class="brand-mark" aria-hidden="true">n</span><div><strong>Navigation</strong><span>Evidence inspector / 01</span></div></div>
+    <div class="top-actions"><span class="local-badge">Local research build</span><button id="sources-button" class="quiet">Sources &amp; method</button></div>
+  </header>
+  <main class="workbench">
+    <aside class="sidebar" aria-label="Journey controls and results">
+      <div class="intro"><span class="eyebrow">CAMBRIDGE → BOSTON</span><h1>Trace the route. <br>Inspect the evidence.</h1><p>One recommendation, with its assumptions visible.</p></div>
+      <form id="route-form">
+        <label for="case-select">Test journey</label>
+        <select id="case-select" disabled><option>Loading real cases…</option></select>
+        <fieldset class="scenario"><legend>Frozen lighting context</legend><label><input type="radio" name="scenario" value="day" checked> Day</label><label><input type="radio" name="scenario" value="evening"> Evening</label></fieldset>
+        <button class="primary" id="route-button" type="submit" disabled>Calculate recommendation <span aria-hidden="true">↗</span></button>
+      </form>
+      <p id="status" role="status" aria-live="polite">Loading source snapshot…</p>
+      <section id="route-summary" hidden aria-label="Route result">
+        <div class="journey-points"><div><span class="point origin-point"></span><span id="origin-name"></span></div><div><span class="point destination-point"></span><span id="destination-name"></span></div></div>
+        <div class="metrics"><div><strong id="route-minutes"></strong><span>physical walk estimate</span></div><div><strong id="route-distance"></strong><span>source graph distance</span></div></div>
+        <p class="caption" id="snap-note"></p>
+        <div class="section-title"><h2>Why this route</h2><span class="small-tag">Experimental</span></div>
+        <p class="caption">Preference costs below are seconds-equivalent. They are separate from walking time.</p>
+        <dl id="cost-breakdown" class="costs"></dl>
+        <p id="profile-state" class="caption"></p>
+        <button id="clear-familiarity" class="text-button">Clear local familiarity</button>
+        <details class="coverage"><summary>Coverage &amp; limitations</summary><div id="coverage-details"></div></details>
+        <div class="export-row"><a id="geojson-export" class="quiet" download>Route GeoJSON</a><a id="csv-export" class="quiet" download>Segment CSV</a></div>
+        <details id="segment-details"><summary>Inspect route segments by keyboard</summary><div id="segment-list" class="segment-list"></div></details>
+      </section>
+      <div class="boundary-note"><span class="unknown-dot" aria-hidden="true"></span><p><strong>Unknown is visible.</strong> Fixtures do not prove illumination. Surface tags do not prove current condition. Reported history is area-level context.</p></div>
+    </aside>
+    <section class="map-region" aria-label="Interactive graph and source map">
+      <div id="map" aria-label="Map of the selected journey"></div>
+      <div class="layer-control">
+        <details open><summary>Evidence layers</summary><div id="layer-inputs">
+          <label><input type="checkbox" value="graph"> Walking graph</label>
+          <label><input type="checkbox" value="nodes"> Nodes &amp; sampling points</label>
+          <label><input type="checkbox" value="crime"> Historical reporting areas</label>
+          <label><input type="checkbox" value="lights" checked> Light inventory</label>
+          <label><input type="checkbox" value="sidewalks"> Sidewalk polygons</label>
+          <label><input type="checkbox" value="centerlines"> Sidewalk centerlines</label>
+          <label><input type="checkbox" value="park" checked> Esplanade boundary</label>
+        </div></details>
+      </div>
+      <button id="fit-route" class="map-fit quiet">Fit journey</button>
+      <div id="map-notice" class="map-notice" role="status" hidden></div>
+      <div class="map-key"><span><i class="route-swatch"></i>Recommended route</span><span><i class="light-swatch"></i>Inventory only</span><span><i class="unknown-dot"></i>Condition unverified</span></div>
+      <aside id="inspector" class="inspector" hidden aria-label="Selected segment evidence">
+        <div class="section-title"><span class="eyebrow">SEGMENT EVIDENCE</span><button id="close-inspector" class="icon-button" aria-label="Close segment inspector">×</button></div>
+        <h2 id="edge-name"></h2><p id="edge-id" class="mono"></p>
+        <div id="edge-content"></div>
+        <button id="mark-familiar" class="quiet full">Mark this segment familiar</button>
+        <form id="flag-form"><label for="flag-note">Flag something to verify</label><textarea id="flag-note" maxlength="1000" rows="2" required placeholder="e.g. Check this crossing or lamp after dark"></textarea><button class="quiet full" type="submit">Save local review flag</button></form>
+        <p id="flag-status" class="caption" role="status"></p>
+      </aside>
+    </section>
+  </main>
+  <dialog id="sources-dialog" aria-labelledby="sources-title">
+    <div class="dialog-heading"><div><span class="eyebrow">PROVENANCE &amp; ASSUMPTIONS</span><h2 id="sources-title">A source is not a guarantee.</h2></div><button id="close-sources" class="icon-button" aria-label="Close sources dialog">×</button></div>
+    <p>Review the snapshot, engineering choices and coverage before interpreting the route.</p>
+    <div id="method-summary"></div><div id="source-list"></div>
+    <a class="quiet" href="/api/export/sources.json" download>Download source manifest</a>
+  </dialog>
+  <noscript>This inspector requires JavaScript to display the actual graph and route evidence.</noscript>
+</body>
+</html>

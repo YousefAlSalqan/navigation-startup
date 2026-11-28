@@ -1,8 +1,8 @@
 """Check source ring assembly and destination-selection invariants without network."""
 import unittest
 
-from inspector.build import join_rings, resolve_address, route_case
-from inspector.graph import NoPath
+from inspector.build import CENTRAL, join_rings, nearest_park_entry, resolve_address, route_case
+from inspector.graph import Graph, NoPath
 
 
 class BuildTests(unittest.TestCase):
@@ -26,6 +26,18 @@ class BuildTests(unittest.TestCase):
         """A walk-through exception does not establish a destination visit's access."""
         with self.assertRaisesRegex(NoPath, "walk-through"):
             route_case(None, None, {"id": "central-esplanade"}, "evening")
+
+    def test_bridge_projection_is_not_a_ground_park_entrance(self):
+        """Select the connected ramp's ground end instead of its polygon overlap."""
+        nodes = [{"type": "node", "id": index + 1, "lon": CENTRAL[0], "lat": CENTRAL[1] - index * 0.0001} for index in range(4)]
+        graph = Graph.from_osm({"elements": nodes + [
+            {"type": "way", "id": 10, "nodes": [1, 2, 3], "tags": {"highway": "footway", "bridge": "yes", "layer": "1"}},
+            {"type": "way", "id": 11, "nodes": [3, 4], "tags": {"highway": "footway"}},
+        ]})
+        park = {"type": "Polygon", "coordinates": [[[-71.104, 42.3648], [-71.103, 42.3648], [-71.103, 42.36515], [-71.104, 42.36515], [-71.104, 42.3648]]]}
+        entry, _ = nearest_park_entry(graph, park)
+        self.assertEqual(entry["node_id"], "3")
+        self.assertIn("ground park path", entry["method"])
 
 
 if __name__ == "__main__":

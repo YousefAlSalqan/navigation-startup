@@ -5,7 +5,7 @@ and physical correctness are recorded separately by the build and case audit.
 """
 import unittest
 
-from inspector.graph import Graph, NoPath
+from inspector.graph import Edge, Graph, NoPath
 
 
 def osm_fixture(ways):
@@ -93,6 +93,13 @@ class GraphTests(unittest.TestCase):
         ]))
         with self.assertRaises(ValueError):
             graph.route("1", "2", metric="combined", cost_fn=lambda edge: edge.seconds / 2)
+
+    def test_known_endpoint_anchor_cannot_jump_between_disconnected_levels(self):
+        """Coincident coordinates do not connect a bridge to a disconnected way below."""
+        nodes = {"a": [-71.1, 42.36], "b": [-71.0999, 42.36], "c": [-71.1, 42.36], "d": [-71.0999, 42.36]}
+        graph = Graph(nodes, {"upper": Edge("upper", "a", "b", "1", 10, 10, {}), "lower": Edge("lower", "c", "d", "2", 10, 10, {})})
+        with self.assertRaises(NoPath):
+            graph.route_points(nodes["a"], nodes["d"], start_edge_id="upper", target_edge_id="lower")
 
 
 if __name__ == "__main__":

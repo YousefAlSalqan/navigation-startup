@@ -125,12 +125,19 @@ class Graph:
         """Restore a validated cached graph produced by to_dict."""
         return cls(data["nodes"], {row[0]: Edge(*row, data["ways"][row[3]]) for row in data["edges"]}, data.get("audit"))
 
-    def snap(self, point, max_distance_m=80):
-        """Match to a permitted segment; report the unmodeled approach distance."""
+    def snap(self, point, max_distance_m=80, edge_id=None):
+        """Match a permitted segment, optionally anchored to an identified source edge.
+
+        A known entrance must not jump to another level at the same coordinate.
+        An unanchored address match still needs physical connector verification.
+        """
         if len(point) != 2 or not all(isinstance(n, (int, float)) and math.isfinite(n) for n in point):
             raise ValueError("A coordinate must contain two finite numbers")
         choices = []
-        for edge in self.index.candidates(point, max_distance_m):
+        if edge_id is not None and edge_id not in self.edges:
+            raise ValueError("Endpoint anchor is not in this graph")
+        candidates = [self.edges[edge_id]] if edge_id else self.index.candidates(point, max_distance_m)
+        for edge in candidates:
             fraction, location, gap = project_segment(point, self.nodes[edge.u], self.nodes[edge.v])
             if gap <= max_distance_m:
                 choices.append((gap, edge.seconds / edge.length_m, edge.id, fraction, location))
@@ -143,9 +150,9 @@ class Graph:
         """Find a node-to-node route, retaining ordered edge IDs and physical ETA."""
         return self._search(start, target, metric, cost_fn, use_heuristic, {}, {}, {}, set())
 
-    def route_points(self, start, target, metric="time", cost_fn=None, use_heuristic=True):
+    def route_points(self, start, target, metric="time", cost_fn=None, use_heuristic=True, start_edge_id=None, target_edge_id=None):
         """Route between projected edge positions without mutating shared topology."""
-        snaps = [self.snap(start), self.snap(target)]
+        snaps = [self.snap(start, edge_id=start_edge_id), self.snap(target, edge_id=target_edge_id)]
         cuts, nodes, overlay_edges, adjacency, masked = defaultdict(list), {}, {}, defaultdict(list), set()
         endpoint_ids = []
         for index, snap in enumerate(snaps):

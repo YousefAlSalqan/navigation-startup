@@ -41,12 +41,12 @@ def digest(path):
     return checksum.hexdigest()
 
 
-def save_json(path, data):
-    """Atomically write compact UTF-8 JSON after its complete value exists."""
+def save_json(path, data, indent=None):
+    """Atomically write UTF-8 JSON, optionally formatted for public inspection."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    temporary.write_text(json.dumps(data, ensure_ascii=False, separators=None if indent else (",", ":"), indent=indent), encoding="utf-8")
     temporary.replace(path)
 
 
@@ -64,7 +64,7 @@ def download(url, path, refresh=False):
                 handle.write(chunk)
         if not temporary.stat().st_size:
             raise ValueError("Empty source response")
-        if path.suffix in {"json", ".json", ".geojson"}:
+        if path.suffix in {".json", ".geojson"}:
             json.loads(temporary.read_text(encoding="utf-8-sig"))
         temporary.replace(path)
     finally:

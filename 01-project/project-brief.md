@@ -6,6 +6,8 @@ Status: proposed direction for discussion. Implementation has not started. This 
 
 The [routing technology inspection](../02-research/routing-technology-inspection.md) records the later requirements, provider restrictions, release-pinned evidence, and three synthetic live API observations. Reported-crime inclusion, familiarity inputs, acceptable extra travel, and time-dependent behavior remain open decisions.
 
+The later [Boston street-data audit](../02-research/boston-street-data-audit.md) inspects the actual public sources. Recent incident coordinates are absent, while 311 reports provide current reported maintenance problems and physical inventories provide aged or incomplete condition evidence. A small verified environmental and familiarity pilot is a proposal for discussion. Current block-level crime influence needs better location evidence. Implementation and final crime inclusion remain undecided.
+
 ## The problem
 
 A newcomer can have a valid trip itinerary and still choose the wrong station entrance, platform, branch train, transfer passage, or exit. The useful intervention occurs at that decision point. It shows the exact cue to look for, explains the next action, and helps recover when the traveler is uncertain.

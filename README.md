@@ -16,6 +16,8 @@ This repository contains research and proposed scope. Implementation has not sta
 
 The later [Boston street-data audit](02-research/boston-street-data-audit.md) inspects actual crime, lighting, sidewalk, ramp, pavement, 311 and work-zone records. It also shows a proposed familiarity and multiple-route comparison without implementing the product.
 
+The [historical crime proposal](02-research/historical-crime-routing-proposal.md) checks 2023-2026 coordinate coverage and explains how a bounded historical layer could combine with lighting, street conditions and familiarity. It includes a hypothetical three-route example and a proposed validation plan. Implementation has not started.
+
 ## Research status
 
 Research date: November 28, 2026. Vendor descriptions establish advertised features, not independently measured performance. Prices vary by country and purchase channel. Market calculations distinguish published counts from assumptions.

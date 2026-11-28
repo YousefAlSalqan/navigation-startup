@@ -10,6 +10,8 @@ The most important finding is a break in crime coordinates. The public incident 
 
 Recommended proposal for discussion: combine valid walking access, checked pilot corridors, recent reported physical problems, and a separate familiarity preference. Keep current block-level crime comparisons disabled with this feed until an adequate source is established. Historical crime context remains a research option. This recommendation does not settle the founder's MVP decision.
 
+The follow-up [historical crime proposal](historical-crime-routing-proposal.md) examines the older geolocated records as a bounded historical-pattern preference. It distinguishes that possible use from current incident precision and proposes evaluation before the user approves implementation.
+
 ## What was actually inspected
 
 The audit used official City of Boston CKAN APIs, official Boston GIS service metadata and aggregate queries, published data dictionaries, and the City's 311 transition guide. Counts below are observations of the retrieved snapshot, not promised ongoing coverage.

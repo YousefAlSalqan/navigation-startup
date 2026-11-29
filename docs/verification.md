@@ -7,9 +7,9 @@ November 28, 2026. Scope: the authorized local evidence inspector on `feat/local
 | Check | Result | What it establishes |
 | --- | --- | --- |
 | `python -m unittest discover -s tests -v` | 41 pass | Topology/access, separate sidewalks, staged source/schema/count/PBF failure, receipt integrity/query preservation, partial endpoints, sampling, objective floors, unknowns, immutable built layers, real HTTP, exports and transactional/snapshot-scoped observations. |
-| A*/Dijkstra checks on actual products | Zero objective difference for public day, private day and private evening | Priority-rule parity on these frozen inputs. Shared implementation and uncertain source data remain limitations. |
-| Real browser QA | 37 pass | Both cases, seven layers, source/edge inspection, partial costs, familiarity, flags, exports, deliberate edge/close/note response races, private tile defaults/opt-in, persistent attribution, desktop/touch mobile and tile failure. |
-| Browser errors | No unexpected console errors or failed requests | The observed browser run. Expected HTTP409 for the park access hold is explicitly distinguished. |
+| A*/Dijkstra checks on actual products | Public day/evening and private day/evening are checked during every build | Priority-rule parity on frozen inputs. Shared implementation and uncertain source data remain limitations. The added public evening result follows the founder's U10 instruction. |
+| Real browser QA | 38 pass after U10 | Both cases, seven layers, source/edge inspection, partial costs, familiarity, flags, exports, deliberate edge/close/note response races, private tile defaults/opt-in, persistent attribution, desktop/touch mobile and tile failure. Public evening now returns a route with a positive lighting contribution. |
+| Browser errors | No unexpected console errors or failed requests in the recorded run | The original run distinguished the now-removed access hold. Current replay requires a successful public evening route and reports every HTTP error. |
 | JavaScript syntax | `node --check` on app and QA script passes | Syntax only, supplemented by actual browser interactions. |
 | Visual review | Public desktop, edge panel and full 375px mobile screenshots inspected | No observed horizontal overflow. A missing mobile heading space was corrected. Dense fixture dots are an inventory layer that can be toggled. |
 
@@ -51,3 +51,9 @@ The preimplementation checkout was clean. There were no preexisting tests or run
 Physical field access, exact entrance signage/hours, the start approach gap, shared-road crossings, functioning lamps, actual illumination and current sidewalk defects remain unverified. Crime categories, recency/area-density choices, unknown priors and preference coefficients remain uncalibrated. Reporting-area boundary history and pub-catalog completeness are unresolved. There is no demonstrated reduction in harm, completed customer interview or paid pilot.
 
 The [decision register](engineering-decisions.md), [data method](data-method.md), [case report](cases/01-central-esplanade.md) and [development ledger](development-log.md) retain these limitations alongside the working result.
+
+## Founder-requested evening unblock
+
+Starting revision `f018106`: the founder explicitly removed the blanket public evening gate for now (U10). The replacement regression failed on the old pre-search exception, then passed when the two-line guard was removed. The full suite still passes 41 tests. The updated real-browser run passes 38 checks with no console/network errors. A live request to the restarted normal service returns the evening route successfully.
+
+Separate immutable baseline/evidence is retained locally under `navigation-evening-unblock-2026-11-28`. Source files and graph/evidence/centerline products are byte-identical. Stable geometry and metrics for the other three case/scenario results match their baseline fingerprints. Private configuration and saved review state are unchanged. All four actual A*/Dijkstra objective checks now agree. Search still has the same documented time/space bounds. Current field access remains unverified, with hours retained as information.

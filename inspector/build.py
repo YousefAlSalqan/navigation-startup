@@ -31,7 +31,7 @@ PARK_POLICY = {
     "osm_hours": "sunrise-sunset",
     "source": "https://esplanade.org/the-esplanade/esplanade-faqs/",
     "interpretation": "Dawn to dusk, with an exception for walk-through traffic and permitted events.",
-    "evening_destination": "held: this case ends at the park, rather than establishing walk-through use",
+    "evening_destination": "routing enabled for inspection at the founder's request; current park access remains unverified",
     "checked": AS_OF,
 }
 
@@ -179,8 +179,6 @@ def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), v
     Physical ETA and preference cost remain different values. The diagnostic
     time-only route is never exposed as a second user recommendation.
     """
-    if scenario == "evening" and case["id"] == "central-esplanade":
-        raise NoPath("Evening park-destination route held: published hours have a walk-through exception, but this journey ends at the park. Verify destination access before enabling it.")
     cost = lambda edge: evidence.cost(edge, scenario, known_edges)
     start, target = case["origin"]["point"], case["destination"]["point"]
     anchors = {"start_edge_id": case["origin"].get("edge_id"), "target_edge_id": case["destination"].get("edge_id")}

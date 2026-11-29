@@ -2,7 +2,7 @@
 
 This is a bounded, local research inspector. It builds one combined walking recommendation per selected case. The routing objective, source limitations and engineering provenance are part of its output. There is no hosted backend, database, account system, production deployment or calibrated pedestrian risk model.
 
-The [decision register](engineering-decisions.md) separates founder requirements U01–U09 from assistant choices E01–E17. The [data method](data-method.md) documents the actual evidence. The [first case](cases/01-central-esplanade.md) records the reproducible public journey and discovered corrections.
+The [decision register](engineering-decisions.md) separates founder requirements U01–U10 from assistant choices E01–E23. The [data method](data-method.md) documents the actual evidence. The [first case](cases/01-central-esplanade.md) records the reproducible public journey and discovered corrections.
 
 ## Data flow and ownership
 
@@ -53,7 +53,7 @@ Every module, class and function has an in-source docstring. The tables below ex
 | `inspector/build.py` | `resolve_address` | Exact normalized city primary-entrance address match. Ambiguous or absent entrances require review. |
 | `inspector/build.py` | `nearest_park_entry`, nested `elevated` | Find ground-path boundary entries and connected bridge/ramp ground ends. Select minimum represented walking distance before applying preferences. Use straight-line lower bounds to prune impossible improvements. Anchor the selected entrance to its source edge. |
 | `inspector/build.py` | `build_cases` | Prepare the public case and optional local residential case. Select the pub by physical walking distance among three verified candidates. The list is explicitly non-exhaustive. |
-| `inspector/build.py` | `route_case` | Return one combined route, physical ETA, partial-edge component totals, coverage, segment rows and optional A*/Dijkstra plus time-only diagnostics. Hold the evening park-destination case pending access verification. |
+| `inspector/build.py` | `route_case` | Return one combined route for either day or evening, with physical ETA, partial-edge component totals, coverage, segment rows and optional A*/Dijkstra plus time-only diagnostics. The founder removed the case-wide evening gate. Published hours/access uncertainty remains informational. |
 | `inspector/build.py` | `source_manifest`, `main` | Publish sanitized provenance and aggregate audits. Reuse graph cache only for matching OSM input hash/sampling limit. Build reports and write a final local completion marker covering every product. |
 | `inspector/server.py` | `safe_csv`, `parse_bbox`, `validate_build` | Escape spreadsheet triggers, bound spatial requests, and reject mixed/incomplete build products by hash. |
 | `inspector/server.py` | `Store.__init__`, `status`, `validate_edges` | Load verified products, prepare display indexes, expose local catalog/state, and validate profile IDs against the current snapshot. |
@@ -101,7 +101,7 @@ The Dijkstra check shares the relaxation/path reconstruction core with A*. It in
 
 ## HTTP contract
 
-All API responses are JSON except the explicit CSV/GeoJSON exports. Errors are `{ "error": "description" }`. Invalid inputs return 400, policy/no-path holds return 409, disallowed Host/Origin return 403, missing resources return 404 and local persistence failure returns 507. Writes require `application/json` and a body from 1 to 1,000,000 bytes. No credentials or arbitrary path arguments are accepted by the API.
+All API responses are JSON except the explicit CSV/GeoJSON exports. Errors are `{ "error": "description" }`. Invalid inputs return 400, an unavailable permitted path returns 409, disallowed Host/Origin return 403, missing resources return 404 and local persistence failure returns 507. Writes require `application/json` and a body from 1 to 1,000,000 bytes. No credentials or arbitrary path arguments are accepted by the API.
 
 | Method and path | Inputs | Output or effect |
 | --- | --- | --- |

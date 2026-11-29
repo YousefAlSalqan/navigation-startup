@@ -1,5 +1,5 @@
 {
-  "built_utc": "2026-11-28T23:15:39.819376+00:00",
+  "built_utc": "2026-11-29T00:32:44.102757+00:00",
   "as_of": "2026-11-28",
   "osm_source_timestamp": "2026-11-27T21:21:21Z",
   "osm_pbf_sha256": "238d41eca99b67cb5ff189173bf2b60912b6578a502a43ab3d570133b4294faa",
@@ -221,7 +221,7 @@
     "osm_hours": "sunrise-sunset",
     "source": "https://esplanade.org/the-esplanade/esplanade-faqs/",
     "interpretation": "Dawn to dusk, with an exception for walk-through traffic and permitted events.",
-    "evening_destination": "held: this case ends at the park, rather than establishing walk-through use",
+    "evening_destination": "routing enabled for inspection at the founder's request; current park access remains unverified",
     "checked": "2026-11-28"
   }
 }

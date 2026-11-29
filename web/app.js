@@ -151,7 +151,7 @@ function showSummary(route) {
     `OSM surface tag present: ${percent("surface_tag_m")}. Current sidewalk condition is unverified throughout.`,
     `Explicit pedestrian-way representation: ${percent("explicit_pedestrian_m")}. Other segments use a shared road representation, requiring field review.`,
     "Historical category density is not a per-person risk estimate. Sampling spacing is at most 20 m, while crime resolution remains the reporting area.",
-    selectedCase.private ? "Pub selected by minimum walking distance among three verified candidates. The candidate list is not exhaustive. Private exports contain this local journey." : "Destination selected by distance among represented Esplanade boundary entries. Day route only pending evening destination-access verification.",
+    selectedCase.private ? "Pub selected by minimum walking distance among three verified candidates. The candidate list is not exhaustive. Private exports contain this local journey." : "Destination selected by distance among represented Esplanade boundary entries. Day and evening routing enabled for inspection. Current park access is unverified.",
   ].forEach((text) => coverage.append(element("p", text)));
   const query = new URLSearchParams({ case_id: route.case_id, scenario: route.scenario });
   $("#geojson-export").href = `/api/export/route.geojson?${query}`;
@@ -311,7 +311,7 @@ function showSources() {
     "The assistant selected these prototype coefficients before evaluating the cases. The founder required a combined route, real data, familiarity and unbiased inspection. This is not a calibrated safety model.",
     "History uses selected report categories in a two-year window, 180-day recency half-life and area density divided by 200, capped at 1. Unknown historical coverage uses 0.5. These choices need validation.",
     "Lighting support uses nearest inventory distance, with a conservative unknown floor. It cannot identify a dark or failed lamp. Current street condition remains unknown. Familiarity is inactive until a segment is explicitly marked.",
-    "Esplanade hours: dawn to dusk, with walk-through/event exceptions. The evening park-destination case is held for verification. Conditional way access is conservatively excluded where unsupported.",
+    "Esplanade hours: dawn to dusk, with walk-through/event exceptions. Evening routing is enabled for inspection at the founder's request. Current park access is unverified. Conditional way access is conservatively excluded where unsupported.",
     `Crime snapshot latest report: ${manifest.evidence_audit.crime_latest_report}. ${manifest.evidence_audit.selected_reports} selected reports. Crime map geometry is reporting areas, never incident pins.`,
     "The graph follows supported OSM pedestrian ways and shared road representations. It does not invent a free-space triangulated mesh, barrier crossings or connections where geometries merely overlap.",
   ].forEach((text) => note.append(element("p", text)));

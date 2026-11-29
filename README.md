@@ -33,7 +33,7 @@ If the service is already running, open the URL instead of starting another copy
 
 The second case uses the founder's privately configured Cambridge River Street origin. It selects **The Plough and Stars** by minimum walking distance among three verified pub candidates, before applying preferences. That list is not exhaustive. Residential configuration, derived routes and saved profile are ignored by Git.
 
-The [first-case report](docs/cases/01-central-esplanade.md) records **2.033 km / 24.2 minutes**, source identities, entrance selection, components and corrected mistakes. Evening Esplanade destination use is held pending access verification because published hours include a walk-through exception. This journey does not establish that exception for a park visit.
+The [first-case report](docs/cases/01-central-esplanade.md) records **2.033 km / 24.2 minutes** for the day route, source identities, entrance selection, components and corrected mistakes. The founder removed the blanket evening hold. Both scenarios now calculate an inspection route. Published park hours and the walk-through exception remain informational, with current access unverified.
 
 ## Build from a fresh checkout
 

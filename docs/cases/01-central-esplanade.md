@@ -60,7 +60,9 @@ The model does not establish that this journey is safe. It also cannot support t
 
 ## Evening behavior
 
-OSM tags the park's hours as sunrise to sunset. The Esplanade Association's [current FAQ](https://esplanade.org/the-esplanade/esplanade-faqs/) describes dawn-to-dusk hours with exceptions for walk-through traffic and permitted events. This case ends at the park. It does not establish walk-through use, so the assistant conservatively holds the evening destination recommendation pending access verification. This is not a claim that all nighttime pedestrian passage is forbidden.
+OSM tags the park's hours as sunrise to sunset. The Esplanade Association's [FAQ](https://esplanade.org/the-esplanade/esplanade-faqs/) describes dawn-to-dusk hours with exceptions for walk-through traffic and permitted events. The assistant initially blocked every evening query for this case before search. After the explanation, the founder explicitly instructed removal of that rule for now. Both scenarios now run through the existing graph and objective. Evening includes its lighting preference term. Hours remain visible and current physical access is unverified. This amendment does not alter mapped pedestrian access restrictions or turn a calculated path into verified park permission.
+
+The rebuilt evening result with inactive familiarity is **2,032.600 metres / 24.2 modeled walking minutes**. Lighting adds **116.922 seconds-equivalent** to the objective, bringing the total to **1,748.827 seconds-equivalent**. These are preference costs, not additional walking time. A* and Dijkstra agree exactly. The three previously calculated case/scenario results and all source/graph/evidence hashes are preserved against the pre-change baseline.
 
 ## Mistakes found and corrected during inspection
 

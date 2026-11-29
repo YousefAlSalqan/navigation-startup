@@ -37,15 +37,15 @@ function startServer() {
   return { child, ready };
 }
 
-/** Record browser errors and failed responses, with expected 409 policy holds separate. */
+/** Record browser errors and failed responses for every permitted scenario. */
 function observe(page) {
   page.on("pageerror", (error) => report.console_errors.push(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error" && !message.text().includes("409 (Conflict)")) report.console_errors.push(message.text());
+    if (message.type() === "error") report.console_errors.push(message.text());
   });
   page.on("requestfailed", (request) => report.failed_requests.push({ url: request.url(), failure: request.failure() }));
   page.on("response", (response) => {
-    if (response.status() >= 400 && !(response.status() === 409 && response.url().endsWith("/api/route"))) report.failed_requests.push({ url: response.url(), status: response.status() });
+    if (response.status() >= 400) report.failed_requests.push({ url: response.url(), status: response.status() });
   });
 }
 
@@ -59,7 +59,7 @@ async function screenshot(page, name) {
 /** Wait for the route result rather than using networkidle on a tiled map. */
 async function routeReady(page) { await page.waitForSelector("#route-summary:not([hidden])", { timeout: 15000 }); }
 
-/** Run both real journeys, evidence interactions, exports, policy hold and mobile. */
+/** Run both real journeys, evidence interactions, exports, evening routing and mobile. */
 async function main() {
   await fs.mkdir(output, { recursive: true });
   const server = startServer();
@@ -146,9 +146,14 @@ async function main() {
     await page.locator("#clear-familiarity").click();
     await page.waitForFunction(() => document.querySelector("#profile-state").textContent.includes("Familiarity inactive"));
 
+    const eveningResponse = page.waitForResponse((response) => response.url().endsWith("/api/route") && response.request().postDataJSON()?.scenario === "evening");
     await page.locator('input[value="evening"]').check();
-    await page.waitForFunction(() => document.querySelector("#status").textContent.includes("held"));
-    check("Evening destination hold clears the old route", await page.locator("#route-summary").isHidden());
+    const evening = await eveningResponse;
+    await routeReady(page);
+    const eveningRoute = await evening.json();
+    check("Esplanade evening request returns a calculated route", evening.status() === 200 && eveningRoute.case_id === "central-esplanade" && eveningRoute.geometry.length > 1);
+    check("Esplanade evening route uses lighting cost", eveningRoute.totals.lighting > 0);
+    await screenshot(page, "desktop-public-evening.png");
 
     const privateAvailable = await page.locator('#case-select option[value="river-pub"]').count();
     const tilesBeforePrivate = tileRequests.length;

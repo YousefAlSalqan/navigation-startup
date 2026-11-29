@@ -13,13 +13,15 @@ from .geo import SpatialIndex, area_m2, contains, coordinate_bounds, distance
 COEFFICIENTS = {"historical": 0.40, "lighting": 0.15, "surface": 0.25, "familiarity": 0.20}
 SELECTED_CRIMES = {"Street Robbery", "Aggravated Assault", "Larceny from Person"}
 MODEL = {
-    "version": "experimental-0.1",
+    "version": "experimental-0.2",
     "coefficients": COEFFICIENTS,
     "crime_half_life_days": 180,
     "crime_density_scale": 200,
     "unknown_historical_prior": 0.5,
     "lighting_support_radius_m": 120,
     "unknown_surface_prior": 0.25,
+    "night_crime_multiplier": 2.0,
+    "temporal_policy": "Strongest predicted twilight/night factor applies to the whole route. Manual contexts are test overrides.",
     "warning": "Preference cost, not a probability of harm or measured safety score.",
 }
 SOURCE_DATES = {"city-lights": "inventory edits through 2024; catalog modified 2025", "park-lights": "inventory edits 2014; catalog modified 2018", "noncity-lights": "2010 imagery, not field verified", "dcr-lights-bounded": "item modified 2023; current operation unknown"}
@@ -139,18 +141,31 @@ class Evidence:
             record = {"historical": historical, "lighting": {"value": light_value, "nearest_m": round(gap, 1) if gap is not None else None, "asset": nearest[1] if nearest else None, "operating_status": "unknown", "interpretation": "inventory-support proxy; no verified illumination"}, "surface": {"value": surface_value, "osm_surface": surface, "current_condition": "unknown", "sidewalk_match": sidewalk["properties"] if sidewalk else None}, "topology": {"kind": "explicit pedestrian way" if edge.tags.get("highway") in {"footway", "pedestrian", "path", "steps", "living_street"} else "shared-road or cycleway representation", "level": edge.tags.get("level"), "bridge": edge.tags.get("bridge"), "source": f"https://www.openstreetmap.org/way/{edge.way_id}"}}
             self.records[edge.id] = matched[physical] = record
 
-    def breakdown(self, edge, scenario="evening", known_edges=frozenset()):
-        """Return additive seconds-equivalent costs without editing shared evidence."""
+    def breakdown(self, edge, scenario="evening", known_edges=frozenset(), *, night_factor=None):
+        """Scale night preferences uniformly, keeping source history/ETA unchanged.
+
+        A daylight context never receives a lighting cost. Full night doubles
+        the historical preference, not an asserted rate of crime. Twilight
+        interpolates between the two. Familiarity and surface retain their costs.
+        """
         if scenario not in {"day", "evening"}:
             raise ValueError("Scenario must be day or evening")
+        if night_factor is None:
+            night_factor = 0 if scenario == "day" else 1
+        if isinstance(night_factor, bool) or not isinstance(night_factor, (int, float)) or not math.isfinite(night_factor) or not 0 <= night_factor <= 1:
+            raise ValueError("Night factor must be a finite number from 0 to 1")
+        if scenario == "day" and night_factor != 0:
+            raise ValueError("Daylight cannot have a positive night factor")
         record = self.records[edge.source_id]
-        factors = {"historical": record["historical"]["value"], "lighting": record["lighting"]["value"] if scenario == "evening" else 0, "surface": record["surface"]["value"], "familiarity": 0 if not known_edges or edge.source_id in known_edges else 1}
+        factors = {"historical": record["historical"]["value"], "lighting": record["lighting"]["value"] * night_factor, "surface": record["surface"]["value"], "familiarity": 0 if not known_edges or edge.source_id in known_edges else 1}
         parts = {key: edge.seconds * COEFFICIENTS[key] * value for key, value in factors.items()}
+        parts["historical"] *= 1 + (MODEL["night_crime_multiplier"] - 1) * night_factor
+        factors["night_factor"] = night_factor
         return {"walking": edge.seconds, **parts, "total": edge.seconds + sum(parts.values()), "factors": factors}
 
-    def cost(self, edge, scenario="evening", known_edges=frozenset()):
+    def cost(self, edge, scenario="evening", known_edges=frozenset(), *, night_factor=None):
         """Expose the model's scalar to the shortest-path engine."""
-        return self.breakdown(edge, scenario, known_edges)["total"]
+        return self.breakdown(edge, scenario, known_edges, night_factor=night_factor)["total"]
 
     def to_dict(self):
         """Persist each physical record once instead of duplicating reverse edges."""

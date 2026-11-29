@@ -35,6 +35,30 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(record["lighting"]["operating_status"], "unknown")
         self.assertIsNone(record["lighting"]["nearest_m"])
 
+    def test_night_amplifies_history_but_day_lighting_is_exactly_zero(self):
+        """Catch the old identical crime contribution and any daylight lamp penalty."""
+        day = self.evidence.breakdown(self.edge, "day")
+        night = self.evidence.breakdown(self.edge, "evening")
+        self.assertEqual(day["lighting"], 0)
+        self.assertGreater(day["historical"], 0)
+        self.assertAlmostEqual(night["historical"], 2 * day["historical"])
+        self.assertGreater(night["lighting"], 0)
+        self.assertEqual(night["walking"], day["walking"])
+        self.assertEqual(night["surface"], day["surface"])
+
+    def test_twilight_scales_lighting_and_history_without_editing_source(self):
+        """Catch applying twilight only to lamps or overwriting historical records."""
+        original = self.evidence.records["e"]["historical"]["value"]
+        day = self.evidence.breakdown(self.edge, "day")
+        night = self.evidence.breakdown(self.edge, "evening")
+        twilight = self.evidence.breakdown(self.edge, "evening", night_factor=0.5)
+        self.assertAlmostEqual(twilight["historical"], 1.5 * day["historical"])
+        self.assertAlmostEqual(twilight["lighting"], 0.5 * night["lighting"])
+        self.assertEqual(self.evidence.records["e"]["historical"]["value"], original)
+        for factor in (-0.1, 1.1, float("nan"), float("inf"), True):
+            with self.subTest(factor=factor), self.assertRaises(ValueError):
+                self.evidence.breakdown(self.edge, "evening", night_factor=factor)
+
     def test_serialization_retains_edge_evidence(self):
         """Compact record references must survive a build/server round trip."""
         restored = Evidence.from_dict(self.evidence.to_dict())

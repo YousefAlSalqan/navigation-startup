@@ -103,7 +103,7 @@ class ServerTests(unittest.TestCase):
         exported = json.loads(raw)["features"][0]["properties"]
         self.assertEqual(exported["cost"], route["cost"])
         self.assertEqual(exported["temporal"], route["temporal"])
-        for invalid in ("2026-12-21T18:00:00", "not-a-date", 123):
+        for invalid in ("2026-12-21T18:00:00", "not-a-date", "0001-01-01T00:00:00+14:00", "9999-12-31T23:59:00-01:00", 123):
             self.assertEqual(self.request("/api/route", {**payload, "departure_at": invalid})[0], 400)
 
     def test_edge_inspection_retains_twilight_factor_and_rejects_invalid_factor(self):

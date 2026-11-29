@@ -1,0 +1,196 @@
+{
+  "case_id": "central-esplanade",
+  "model": {
+    "version": "experimental-0.2",
+    "coefficients": {
+      "historical": 0.4,
+      "lighting": 0.15,
+      "surface": 0.25,
+      "familiarity": 0.2
+    },
+    "crime_half_life_days": 180,
+    "crime_density_scale": 200,
+    "unknown_historical_prior": 0.5,
+    "lighting_support_radius_m": 120,
+    "unknown_surface_prior": 0.25,
+    "night_crime_multiplier": 2.0,
+    "temporal_policy": "Strongest predicted twilight/night factor applies to the whole route. Manual contexts are test overrides.",
+    "warning": "Preference cost, not a probability of harm or measured safety score."
+  },
+  "calculation_code_sha256": {
+    "inspector/daylight.py": "3449e9cd155ad1457f980740a1b20ea4dff2cfcbb74a89eec73053f738379d6f",
+    "inspector/evidence.py": "1ae05e7ad8956e511e07bb3df3dd9446bd1cbab12e6cef337c4e10788268ef7c",
+    "inspector/build.py": "ae3d6e7a8501a8e2023b315d74a927cab804d295a964bc2b8de4adaca4e6acb9"
+  },
+  "osm_timestamp": "2026-11-27T21:21:21Z",
+  "evidence_as_of": "2026-11-28",
+  "note": "Solar departure scenarios on one frozen evidence snapshot, not forecasts of future crime, lighting or access.",
+  "examples": [
+    {
+      "label": "winter-day",
+      "departure": "2026-12-21T12:00:00-05:00",
+      "temporal": {
+        "departure_utc": "2026-12-21T17:00:00+00:00",
+        "arrival_utc": "2026-12-21T17:24:11.856859+00:00",
+        "night_factor": 0.0,
+        "phase": "day",
+        "scope": "whole route",
+        "first_twilight_or_night_sample": null,
+        "maximum_sample_interval_seconds": 14.036903592098922,
+        "sunset_elevation_degrees": -0.833,
+        "civil_dusk_elevation_degrees": -6.0,
+        "method": "NOAA/Meeus solar position at timed graph vertices; weather, shade and illumination unmeasured",
+        "mode": "automatic",
+        "sampled_night_factor": 0.0,
+        "sampled_phase": "day",
+        "preview_arrival_utc": "2026-12-21T17:24:11.856859+00:00",
+        "preview_night_factor": 0.0,
+        "conservative_full_night_fallback": false,
+        "search_count": 1
+      },
+      "distance_m": 2032.5996032051462,
+      "physical_seconds": 1451.8568594322473,
+      "cost_seconds_equivalent": 1631.905472974401,
+      "components": {
+        "walking": 1451.8568594322473,
+        "historical": 179.9233705756858,
+        "lighting": 0.0,
+        "surface": 0.12524296646766936,
+        "familiarity": 0.0,
+        "total": 1631.905472974401
+      },
+      "all_segments_share_night_factor": true,
+      "initial_segment_lighting_cost": 0.0,
+      "astar_dijkstra_cost_difference": 0.0,
+      "geometry_sha256": "5f64c3c2f73c055c943e6e8bf4663b9b59efc6bb24d98063897eb63fc5746af7"
+    },
+    {
+      "label": "winter-twilight",
+      "departure": "2026-12-21T16:05:00-05:00",
+      "temporal": {
+        "departure_utc": "2026-12-21T21:05:00+00:00",
+        "arrival_utc": "2026-12-21T21:29:11.856859+00:00",
+        "night_factor": 0.4423327334758415,
+        "phase": "twilight",
+        "scope": "whole route",
+        "first_twilight_or_night_sample": {
+          "utc": "2026-12-21T21:14:51.791782+00:00",
+          "point": [
+            -71.0959469,
+            42.3609355
+          ],
+          "sun_elevation_degrees": -0.8378058247696157
+        },
+        "maximum_sample_interval_seconds": 14.036903592098922,
+        "sunset_elevation_degrees": -0.833,
+        "civil_dusk_elevation_degrees": -6.0,
+        "method": "NOAA/Meeus solar position at timed graph vertices; weather, shade and illumination unmeasured",
+        "mode": "automatic",
+        "sampled_night_factor": 0.4423327334758415,
+        "sampled_phase": "twilight",
+        "preview_arrival_utc": "2026-12-21T21:29:11.856859+00:00",
+        "preview_night_factor": 0.4423327334758415,
+        "conservative_full_night_fallback": false,
+        "search_count": 2
+      },
+      "distance_m": 2032.5996032051462,
+      "physical_seconds": 1451.8568594322473,
+      "cost_seconds_equivalent": 1763.2097560799439,
+      "components": {
+        "walking": 1451.8568594322473,
+        "historical": 259.50936689861567,
+        "lighting": 51.71828678261337,
+        "surface": 0.12524296646766936,
+        "familiarity": 0.0,
+        "total": 1763.2097560799439
+      },
+      "all_segments_share_night_factor": true,
+      "initial_segment_lighting_cost": 0.188140010615667,
+      "astar_dijkstra_cost_difference": 0.0,
+      "geometry_sha256": "5f64c3c2f73c055c943e6e8bf4663b9b59efc6bb24d98063897eb63fc5746af7"
+    },
+    {
+      "label": "winter-night",
+      "departure": "2026-12-21T18:00:00-05:00",
+      "temporal": {
+        "departure_utc": "2026-12-21T23:00:00+00:00",
+        "arrival_utc": "2026-12-21T23:24:11.856859+00:00",
+        "night_factor": 1,
+        "phase": "night",
+        "scope": "whole route",
+        "first_twilight_or_night_sample": {
+          "utc": "2026-12-21T23:00:00+00:00",
+          "point": [
+            -71.10373616483069,
+            42.365260680837004
+          ],
+          "sun_elevation_degrees": -18.608180106735166
+        },
+        "maximum_sample_interval_seconds": 14.036903592098922,
+        "sunset_elevation_degrees": -0.833,
+        "civil_dusk_elevation_degrees": -6.0,
+        "method": "NOAA/Meeus solar position at timed graph vertices; weather, shade and illumination unmeasured",
+        "mode": "automatic",
+        "sampled_night_factor": 1,
+        "sampled_phase": "night",
+        "preview_arrival_utc": "2026-12-21T23:24:11.856859+00:00",
+        "preview_night_factor": 1,
+        "conservative_full_night_fallback": false,
+        "search_count": 2
+      },
+      "distance_m": 2032.5996032051462,
+      "physical_seconds": 1451.8568594322473,
+      "cost_seconds_equivalent": 1928.750524602746,
+      "components": {
+        "walking": 1451.8568594322473,
+        "historical": 359.8467411513716,
+        "lighting": 116.92168105265955,
+        "surface": 0.12524296646766936,
+        "familiarity": 0.0,
+        "total": 1928.750524602746
+      },
+      "all_segments_share_night_factor": true,
+      "initial_segment_lighting_cost": 0.42533594368489686,
+      "astar_dijkstra_cost_difference": 0.0,
+      "geometry_sha256": "5f64c3c2f73c055c943e6e8bf4663b9b59efc6bb24d98063897eb63fc5746af7"
+    },
+    {
+      "label": "summer-5pm",
+      "departure": "2026-06-21T17:00:00-04:00",
+      "temporal": {
+        "departure_utc": "2026-06-21T21:00:00+00:00",
+        "arrival_utc": "2026-06-21T21:24:11.856859+00:00",
+        "night_factor": 0.0,
+        "phase": "day",
+        "scope": "whole route",
+        "first_twilight_or_night_sample": null,
+        "maximum_sample_interval_seconds": 14.036903592098922,
+        "sunset_elevation_degrees": -0.833,
+        "civil_dusk_elevation_degrees": -6.0,
+        "method": "NOAA/Meeus solar position at timed graph vertices; weather, shade and illumination unmeasured",
+        "mode": "automatic",
+        "sampled_night_factor": 0.0,
+        "sampled_phase": "day",
+        "preview_arrival_utc": "2026-06-21T21:24:11.856859+00:00",
+        "preview_night_factor": 0.0,
+        "conservative_full_night_fallback": false,
+        "search_count": 1
+      },
+      "distance_m": 2032.5996032051462,
+      "physical_seconds": 1451.8568594322473,
+      "cost_seconds_equivalent": 1631.905472974401,
+      "components": {
+        "walking": 1451.8568594322473,
+        "historical": 179.9233705756858,
+        "lighting": 0.0,
+        "surface": 0.12524296646766936,
+        "familiarity": 0.0,
+        "total": 1631.905472974401
+      },
+      "all_segments_share_night_factor": true,
+      "initial_segment_lighting_cost": 0.0,
+      "astar_dijkstra_cost_difference": 0.0,
+      "geometry_sha256": "5f64c3c2f73c055c943e6e8bf4663b9b59efc6bb24d98063897eb63fc5746af7"
+    }
+  ]
+}

@@ -67,7 +67,7 @@ async function main() {
   try {
     await server.ready;
     browser = await playwright.chromium.launch({ headless: true, ...(process.env.NAV_INSPECTOR_BROWSER_CHANNEL ? { channel: process.env.NAV_INSPECTOR_BROWSER_CHANNEL } : {}) });
-    const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+    const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, timezoneId: "America/New_York" });
     const page = await desktop.newPage();
     const tileRequests = [];
     page.on("request", (request) => { if (request.url().startsWith("https://tile.openstreetmap.org/")) tileRequests.push(request.url()); });
@@ -78,7 +78,11 @@ async function main() {
     report.initial_route_ready_ms = Date.now() - started;
     check("Desktop page returns HTTP 200", response.status() === 200);
     check("Default case is the public Central journey", await page.locator("#case-select").inputValue() === "central-esplanade");
-    check("Default scenario is day", await page.locator('input[value="day"]').isChecked());
+    check("Default scenario uses actual solar timing", await page.locator('input[value="auto"]').isChecked());
+    check("Departure control identifies the local timezone", await page.locator("#departure-zone").textContent().then(text => text.includes("America/New_York")));
+    // Existing deterministic workflow checks keep the explicit day override.
+    await page.locator('input[value="day"]').check();
+    await routeReady(page);
     check("Desktop has no horizontal overflow", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await screenshot(page, "desktop-public.png");
 
@@ -145,6 +149,37 @@ async function main() {
     check("Familiarity recalculates one recommendation", await page.locator("#route-minutes").isVisible());
     await page.locator("#clear-familiarity").click();
     await page.waitForFunction(() => document.querySelector("#profile-state").textContent.includes("Familiarity inactive"));
+
+    // A real winter departure starts before sunset and enters twilight en route.
+    await page.locator('input[value="auto"]').check();
+    await routeReady(page);
+    const twilightResponse = page.waitForResponse(response => response.url().endsWith("/api/route") && response.request().postDataJSON()?.departure_at === "2026-12-21T21:05:00.000Z");
+    await page.locator("#departure-at").fill("2026-12-21T16:05");
+    await page.locator("#departure-at").dispatchEvent("change");
+    const twilight = await (await twilightResponse).json();
+    await routeReady(page);
+    check("Daylight departure anticipates later twilight", twilight.temporal.night_factor > 0 && twilight.temporal.night_factor < 1);
+    check("Twilight affects the initial daylight segment", twilight.segments[0].costs.lighting > 0 && twilight.segments.every(part => part.costs.factors.night_factor === twilight.temporal.night_factor));
+    check("Automatic route export pins the departure", await page.locator("#geojson-export").getAttribute("href").then(href => href.includes("scenario=auto") && href.includes("departure_at=")));
+    await page.locator("#segment-list button").first().click();
+    await page.waitForSelector("#inspector:not([hidden])");
+    check("Edge export pins the route twilight factor", await page.locator("#edge-export").getAttribute("href").then(href => Number(new URL(href, base).searchParams.get("night_factor")) === twilight.temporal.night_factor));
+    await page.locator("#close-inspector").click();
+    await page.locator(".sidebar").evaluate(node => { node.scrollTop = 0; });
+    await page.locator("#fit-route").click();
+    await screenshot(page, "desktop-public-twilight.png");
+
+    const noonResponse = page.waitForResponse(response => response.url().endsWith("/api/route") && response.request().postDataJSON()?.departure_at === "2026-12-21T17:00:00.000Z");
+    await page.locator("#departure-at").fill("2026-12-21T12:00");
+    await page.locator("#departure-at").dispatchEvent("change");
+    const noon = await (await noonResponse).json();
+    await routeReady(page);
+    check("Automatic full-day walk has exactly zero lighting cost", noon.temporal.night_factor === 0 && noon.totals.lighting === 0);
+    // This wall time does not exist in New York due to the DST spring jump.
+    await page.locator("#departure-at").fill("2027-03-14T02:30");
+    await page.locator("#departure-at").dispatchEvent("change");
+    await page.waitForFunction(() => document.querySelector("#status").textContent.includes("does not exist"));
+    check("Nonexistent DST departure is rejected without stale results", await page.locator("#route-summary").isHidden());
 
     const eveningResponse = page.waitForResponse((response) => response.url().endsWith("/api/route") && response.request().postDataJSON()?.scenario === "evening");
     await page.locator('input[value="evening"]').check();

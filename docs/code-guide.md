@@ -48,12 +48,15 @@ Every module, class and function has an in-source docstring. The tables below ex
 | `inspector/evidence.py` | `Evidence.__init__` | Filter declared crime categories/date window, deduplicate report/category rows, aggregate to authoritative areas, and index inventories. Reject unmatched selected area codes and audit excluded non-area sidewalk geometries. |
 | `inspector/evidence.py` | `attach` | Match each physical segment midpoint to actual area geometry, nearest fixture and containing sidewalk polygon. Reuse the same evidence for reverse directions. Surface values are explicit OSM cues, while current condition remains unknown. |
 | `inspector/evidence.py` | `breakdown`, `cost` | Add the declared terms to physical time for one frozen scenario and known-edge set. Familiarity cannot rewrite source history or reduce the physical floor. |
+| `inspector/daylight.py` | `parse_departure` | Normalize explicit offset-aware ISO/datetime instants to UTC. Reject naive times, malformed values and years outside 1900–2100. Omitted automatic departure uses UTC now. |
+| `inspector/daylight.py` | `solar_elevation` | Compute geometric solar-centre elevation from actual longitude/latitude and Julian centuries using NOAA/Meeus equations. Validate finite coordinate bounds and keep the apparent-sunset correction separate. |
+| `inspector/daylight.py` | `route_daylight` | Accumulate physical part times along route vertices, calculate the maximum twilight/night factor, and retain departure/arrival, first exposure sample and maximum sampling interval. One factor applies to the whole route. |
 | `inspector/evidence.py` | `to_dict`, `from_dict` | Store each physical evidence record once with edge references, then restore those references for serving. |
 | `inspector/build.py` | `read_json`, `join_rings`, `esplanade_geometry` | Read UTF-8 and assemble the actual park multipolygon by member node identity. Missing/open boundaries or orphan holes fail. |
 | `inspector/build.py` | `resolve_address` | Exact normalized city primary-entrance address match. Ambiguous or absent entrances require review. |
 | `inspector/build.py` | `nearest_park_entry`, nested `elevated` | Find ground-path boundary entries and connected bridge/ramp ground ends. Select minimum represented walking distance before applying preferences. Use straight-line lower bounds to prune impossible improvements. Anchor the selected entrance to its source edge. |
 | `inspector/build.py` | `build_cases` | Prepare the public case and optional local residential case. Select the pub by physical walking distance among three verified candidates. The list is explicitly non-exhaustive. |
-| `inspector/build.py` | `route_case` | Return one combined route for either day or evening, with physical ETA, partial-edge component totals, coverage, segment rows and optional A*/Dijkstra plus time-only diagnostics. The founder removed the case-wide evening gate. Published hours/access uncertainty remains informational. |
+| `inspector/build.py` | `route_case`, nested `calculate` | Return one combined route for auto/day/evening. Automatic mode predicts the day walk, freezes its maximum solar factor, and recalculates if needed. A later/darker changed walk triggers one conservative full-night search. Return resolved timing, partial costs, coverage and optional fixed-objective A*/Dijkstra diagnostics. Published access uncertainty remains informational. |
 | `inspector/build.py` | `source_manifest`, `main` | Publish sanitized provenance and aggregate audits. Reuse graph cache only for matching OSM input hash/sampling limit. Build reports and write a final local completion marker covering every product. |
 | `inspector/server.py` | `safe_csv`, `parse_bbox`, `validate_build` | Escape spreadsheet triggers, bound spatial requests, and reject mixed/incomplete build products by hash. |
 | `inspector/server.py` | `Store.__init__`, `status`, `validate_edges` | Load verified products, prepare display indexes, expose local catalog/state, and validate profile IDs against the current snapshot. |
@@ -68,14 +71,14 @@ Every module, class and function has an in-source docstring. The tables below ex
 For a sampled edge with physical time `t`, the cost is:
 
 ```text
-t × (1 + 0.40 H + 0.15 L + 0.25 S + 0.20 F)
+t × (1 + 0.40 H (1 + N) + 0.15 L N + 0.25 S + 0.20 F)
 ```
 
-All four factors are bounded from zero to one. Day sets the lighting contribution to zero. Empty familiarity is inactive. The physical walking estimate remains separate from this preference objective. It omits signal delays, stops, weather, crowding and individual speed calibration.
+The four source/preference factors and solar factor `N` are bounded from zero to one. Day sets `N=0`, with exactly zero lighting contribution. Full night sets `N=1`, doubling historical preference. Twilight interpolates. Each search receives one immutable factor. Empty familiarity is inactive. The physical walking estimate remains separate from this preference objective. It omits signal delays, stops, weather, crowding and individual speed calibration.
 
 The seconds heuristic is straight-line Haversine distance divided by 2 metres/second. Actual modeled speeds are at most 1.4 metres/second, and every objective edge cost is at least physical time. The triangle inequality therefore supplies a lower bound. Distance searches use straight-line distance. Invalid discounts, negative/nonfinite weights and disconnected routes fail explicitly.
 
-This implementation uses a lazy binary heap. Worst-case search work is `O((V + E) log E)` and auxiliary search storage is `O(V + E)`. This is not an indexed decrease-key heap. The query overlay adds only endpoint splits. Geometry/evidence construction and browser output costs are additional to search work.
+This implementation uses a lazy binary heap. Worst-case search work is `O((V + E) log E)` and auxiliary search storage is `O(V + E)`. This is not an indexed decrease-key heap. The query overlay adds only endpoint splits. Automatic mode uses at most three sequential A* searches and linear work in their returned route vertices for solar sampling. The constant search bound preserves those asymptotic bounds. Solar sampling retains a compact context rather than a time-expanded graph. Verification adds a Dijkstra and time-only diagnostic, outside normal query counts. Geometry/evidence construction and browser output costs are additional to search work.
 
 Evidence matching costs the candidate features returned by the spatial buckets plus their exact geometry tests. Dense overlapping geometry can still be expensive. Park entry preparation scans the graph and tests containment. Its small member-ring join uses direct scans because this source relation has only 18 outer member ways. Candidate route searches stop once the remaining geometric lower bounds exceed the best distance. No logarithmic worst-case claim is made for the uniform spatial index.
 
@@ -90,12 +93,14 @@ The Dijkstra check shares the relaxation/path reconstruction core with A*. It in
 | Functions | Responsibility |
 | --- | --- |
 | `scenario`, `element`, `api`, `status`, `mapNotice`, `acceptReview` | Read controls, create safe text nodes, call same-origin JSON and expose errors. Ignore stale local-state responses. Source values never enter `innerHTML`. |
+| `localDepartureValue`, `departureInstant`, `updateDepartureControls` | Manage the native local datetime input, reject DST-skipped times, convert to an explicit UTC instant and disable departure input for manual test overrides. Display the browser timezone and actual selected UTC offset. |
+| `edgeQuery` | Pin source-edge inspection and edge exports to the displayed route's resolved day/evening context and exact night factor. |
 | `applyBasemapPolicy`, `updateLayerExport` | Disable external tiles before private viewport changes unless explicitly enabled. Maintain a bounded, provenance-bearing graph/evidence layer export for the current view. |
 | `fitRoute`, `calculate`, `drawRoute`, `showSummary` | Fetch one recommendation, discard stale route responses, draw exact edge geometry and approach gaps, and expose separate costs/coverage/exports. |
 | `evidenceBlock`, `inspectEdge`, `closeInspector` | Show exact source/partial route evidence and invalidate delayed responses on selection, close or recalculation. A flag confirmation belongs to the submitted edge, even if selection changes before the response. |
 | `updateFamiliarButton`, `toggleFamiliar` | Reflect and change explicit local familiarity, then recalculate against unchanged source evidence. |
 | `layerStyle`, `renderLayer`, `loadLayers` | Render real source geometry, safe popups, viewport limits and stale-response protection. Raster tiles are only a basemap. Routing and evidence remain local if tiles fail. |
-| `showSources`, `initialize` | Present source hashes/rights/assumptions, wire controls and start with the public day case. |
+| `showSources`, `initialize` | Present source hashes/rights/assumptions, wire controls and start with the public case, an explicit browser-local departure and automatic solar timing. |
 
 `run-inspector.ps1` starts the service using an explicit interpreter, a real installed Python, or the app's bundled interpreter. It does not install packages, acquire data, open firewall rules or start a cloud service.
 
@@ -107,15 +112,15 @@ All API responses are JSON except the explicit CSV/GeoJSON exports. Errors are `
 | --- | --- | --- |
 | GET `/api/status` | None | Local cases, sanitized source manifest, current state/revision and read-only prior snapshot observations. Private data remains on this loopback service. |
 | GET `/api/layers/<name>` | `bbox=west,south,east,north` | GeoJSON FeatureCollection plus `{returned,truncated,limit}` metadata. Names: graph, nodes, crime, lights, sidewalks, centerlines, park. Bounds stay in the documented local region. |
-| GET `/api/edge` | `id`, `scenario` | Full sampled edge, coordinates, source evidence, source hash/timestamp and current-profile component costs. |
-| POST `/api/route` | `case_id`, `scenario`, optional `known_edges` | Ordered edge/part IDs, geometry, snaps, distance, physical seconds, total/component costs, coverage, model and search timing. No second recommendation is returned. |
+| GET `/api/edge` | `id`, resolved `scenario`, optional `night_factor` | Full sampled edge, coordinates, evidence and current-profile costs at that factor. Reject invalid/nonfinite factors or positive daylight factors. |
+| POST `/api/route` | `case_id`, `scenario=auto/day/evening`, optional `known_edges`, `departure_at` | One recommendation plus resolved scenario, requested scenario and temporal context. Explicit departure must include a UTC offset. Automatic omission uses UTC now. Omitted scenario remains day for compatibility. |
 | POST `/api/familiarity` | `known_edges` | Replace local familiarity with validated current IDs. Expand physical reverse directions. Maximum 10,000 resulting IDs. Empty clears it. |
 | POST `/api/flags` | `edge_id`, `note` | Append an unverified local observation. Notes have 1–1,000 nonblank characters. Maximum 1,000 local flags. Flags do not silently change routing. |
-| GET `/api/export/route.geojson` | `case_id`, `scenario` | Current-profile route feature with detailed component provenance. Private case export contains residential route geometry. |
-| GET `/api/export/segments.csv` | `case_id`, `scenario` | Per-part physical values and component costs. Source text is escaped against spreadsheet formula triggers. |
+| GET `/api/export/route.geojson` | `case_id`, `scenario`, optional `departure_at` | Current-profile route with detailed temporal/component provenance. Browser automatic exports pin the displayed departure. Private exports contain residential geometry. |
+| GET `/api/export/segments.csv` | `case_id`, `scenario`, optional `departure_at` | Per-part physical values and matched temporal component costs. Source text is escaped against spreadsheet formula triggers. |
 | GET `/api/export/sources.json` | None | Sanitized public source manifest. No raw incident rows or residential configuration. |
 | GET `/api/export/layer.geojson` | `layer`, `bbox` | Bounded viewport geometry, IDs, directed edge records, source provenance and explicit truncation metadata. Not a claim that the capped subset is complete. |
-| GET `/api/export/edge.geojson` | `id`, `scenario` | Full sampled source edge geometry, raw associated evidence, graph revision, OSM source digest and complete-edge component costs. |
+| GET `/api/export/edge.geojson` | `id`, resolved `scenario`, optional `night_factor` | Full sampled source geometry and evidence with complete-edge costs matching the route's resolved factor. |
 
 This service is development tooling. It is not hardened for Internet exposure. There are no raw-data filesystem routes. Public basemaps contact the external tile service. Private views use local graph/evidence by default, with explicit optional tile opt-in. Local OSM attribution stays visible. No tile prefetching or offline tile scraping is implemented.
 

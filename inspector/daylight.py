@@ -32,7 +32,10 @@ def parse_departure(value):
             raise ValueError("Departure must be an ISO timestamp with a UTC offset") from error
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("Departure must include a UTC offset")
-    result = value.astimezone(timezone.utc)
+    try:
+        result = value.astimezone(timezone.utc)
+    except OverflowError as error:
+        raise ValueError("Departure is outside supported solar years") from error
     if not 1900 <= result.year <= 2100:
         raise ValueError("Solar context supports departure years 1900 through 2100")
     return result
@@ -101,7 +104,7 @@ def route_daylight(route, departure):
         if factor > 0 and first is None:
             first = {"utc": instant.isoformat(), "point": point, "sun_elevation_degrees": elevation}
     return {"departure_utc": departure.isoformat(), "arrival_utc": (departure + timedelta(seconds=elapsed)).isoformat(),
-            "night_factor": maximum, "phase": "day" if maximum == 0 else "night" if maximum == 1 else "twilight",
+            "night_factor": maximum, "phase": {0: "day", 1: "night"}.get(maximum, "twilight"),
             "scope": "whole route", "first_twilight_or_night_sample": first,
             "maximum_sample_interval_seconds": max_step,
             "sunset_elevation_degrees": SUNSET_ELEVATION, "civil_dusk_elevation_degrees": CIVIL_DUSK_ELEVATION,

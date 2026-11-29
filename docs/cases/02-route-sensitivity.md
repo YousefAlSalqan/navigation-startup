@@ -2,6 +2,8 @@
 
 Measured on November 28, 2026 using revision `68e210449691a51beb0ec80a654f81964bd20361`, the existing frozen graph and evidence. This is a selected demonstration that the objective can change the path. It is not a representative benchmark or evidence that either route reduces harm.
 
+This dated result uses model `experimental-0.1`. The founder's November 29 [trip-aware twilight amendment](../trip-daylight.md) adds night amplification of historical preference in model `experimental-0.2`. The original numbers and geometry below remain the earlier experiment, not a claim about the amended objective.
+
 ## Founder request and change boundary
 
 The founder observed identical geometry in the two original journeys and requested an example where parameters change the route. They asked to see the second test before reviewing street names. The comparison therefore labels endpoints A and B and leaves street interpretation for the next review.

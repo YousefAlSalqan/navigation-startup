@@ -64,6 +64,8 @@ OSM tags the park's hours as sunrise to sunset. The Esplanade Association's [FAQ
 
 The rebuilt evening result with inactive familiarity is **2,032.600 metres / 24.2 modeled walking minutes**. Lighting adds **116.922 seconds-equivalent** to the objective, bringing the total to **1,748.827 seconds-equivalent**. These are preference costs, not additional walking time. A* and Dijkstra agree exactly. The three previously calculated case/scenario results and all source/graph/evidence hashes are preserved against the pre-change baseline.
 
+That evening total records the November 28 model. The founder's November 29 [trip-aware twilight amendment](../trip-daylight.md) leaves this daytime result unchanged and adds nighttime historical preference amplification. Under the amended full-night override with inactive familiarity, the same public route totals **1,928.751 preference seconds**, including **359.847 historical** and **116.922 lighting**. The original dated result above is retained for inspection.
+
 ## Mistakes found and corrected during inspection
 
 **Long source geometry hid a coverage boundary.** One bridge segment was approximately 587 metres long. A single midpoint matched Cambridge reporting area 203, incorrectly applying that evidence to the complete segment. The corrected graph adds explicitly labeled sampling points at no more than 20 metres along source geometry. It preserves source connections and leaves Boston-side unmatched portions unknown. Sampling spacing still does not improve crime's reporting-area resolution.

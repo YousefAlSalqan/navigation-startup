@@ -21,8 +21,34 @@ const costLabels = { walking: "Physical walking time", historical: "Reported his
 const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: 'Tiles: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
 tiles.on("tileerror", () => { state.tileFailed = true; mapNotice("Basemap tiles unavailable. Local source layers and routing still work."); });
 
-/** Read the chosen frozen scenario without inferring a real departure time. */
+/** Read automatic timing or an explicitly chosen deterministic test override. */
 function scenario() { return $("input[name=scenario]:checked").value; }
+
+/** Format a browser-local wall time for the native minute-resolution control. */
+function localDepartureValue(date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+/** Preserve an explicit instant and reject a wall time skipped by local DST. */
+function departureInstant() {
+  const value = $("#departure-at").value;
+  const date = new Date(value);
+  if (!value || !Number.isFinite(date.getTime())) throw new Error("Choose a valid departure date and time.");
+  if (localDepartureValue(date) !== value.slice(0, 16)) throw new Error("That local time does not exist because the clocks change. Choose another departure.");
+  return date.toISOString();
+}
+
+/** Manual overrides do not silently use or validate a hidden departure value. */
+function updateDepartureControls() {
+  const automatic = scenario() === "auto";
+  $("#departure-controls").hidden = !automatic;
+  $("#departure-at").disabled = !automatic;
+}
+
+/** Source-edge inspection uses the displayed route's already resolved factor. */
+function edgeQuery(id) {
+  return new URLSearchParams({ id, scenario: state.route.scenario, night_factor: state.route.temporal.night_factor });
+}
 
 /** Create a safe text element, including for raw source attributes and flags. */
 function element(tag, text, className = "") {
@@ -92,7 +118,9 @@ async function calculate(fit = true) {
   state.route = null;
   $("#route-summary").hidden = true;
   try {
-    const result = await api("/api/route", { case_id: $("#case-select").value, scenario: scenario() });
+    const payload = { case_id: $("#case-select").value, scenario: scenario() };
+    if (payload.scenario === "auto") payload.departure_at = departureInstant();
+    const result = await api("/api/route", payload);
     if (token !== state.request) return;
     state.route = result;
     drawRoute(result);
@@ -134,6 +162,16 @@ function showSummary(route) {
   $("#route-minutes").textContent = `${(route.seconds / 60).toFixed(1)} min`;
   $("#route-distance").textContent = route.distance_m >= 1000 ? `${(route.distance_m / 1000).toFixed(2)} km` : `${Math.round(route.distance_m)} m`;
   $("#snap-note").textContent = `Unmodeled approach distances: ${route.snaps.map((snap) => `${snap.distance_m.toFixed(1)} m`).join(" / ")}. Verify entrances and crossings in person.`;
+  const timing = route.temporal;
+  const historyMultiplier = 1 + (route.model.night_crime_multiplier - 1) * timing.night_factor;
+  let timingText = `Manual ${timing.phase} test override. `;
+  if (timing.mode === "automatic") {
+    const format = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "shortOffset" });
+    timingText = `Depart ${format.format(new Date(timing.departure_utc))}. Arrive ${format.format(new Date(timing.arrival_utc))}. `;
+  }
+  timingText += `${timing.phase === "day" ? "Daylight" : "Night influence"}: ${(timing.night_factor * 100).toFixed(1)}% across the whole route. Historical preference ${historyMultiplier.toFixed(2)}× daytime weight.`;
+  if (timing.conservative_full_night_fallback) timingText += " The changed walk reaches stronger darkness, so full night weighting is used conservatively.";
+  $("#temporal-note").textContent = timingText;
   const costs = $("#cost-breakdown");
   costs.replaceChildren();
   Object.entries(costLabels).forEach(([key, title]) => {
@@ -153,7 +191,8 @@ function showSummary(route) {
     "Historical category density is not a per-person risk estimate. Sampling spacing is at most 20 m, while crime resolution remains the reporting area.",
     selectedCase.private ? "Pub selected by minimum walking distance among three verified candidates. The candidate list is not exhaustive. Private exports contain this local journey." : "Destination selected by distance among represented Esplanade boundary entries. Day and evening routing enabled for inspection. Current park access is unverified.",
   ].forEach((text) => coverage.append(element("p", text)));
-  const query = new URLSearchParams({ case_id: route.case_id, scenario: route.scenario });
+  const query = new URLSearchParams({ case_id: route.case_id, scenario: route.requested_scenario });
+  if (timing.mode === "automatic") query.set("departure_at", timing.departure_utc);
   $("#geojson-export").href = `/api/export/route.geojson?${query}`;
   $("#csv-export").href = `/api/export/segments.csv?${query}`;
   const list = $("#segment-list");
@@ -177,9 +216,11 @@ function evidenceBlock(title, texts) {
 
 /** Fetch the exact source edge and expose raw tags, source records and assumptions. */
 async function inspectEdge(id) {
+  if (!state.route) { status("Calculate a journey before inspecting its route context."); return; }
   const token = ++state.edgeRequest;
   try {
-    const result = await api(`/api/edge?${new URLSearchParams({ id, scenario: scenario() })}`);
+    const query = edgeQuery(id);
+    const result = await api(`/api/edge?${query}`);
     if (token !== state.edgeRequest) return;
     state.selected = result;
     const { edge, evidence } = result;
@@ -208,7 +249,7 @@ async function inspectEdge(id) {
     const raw = element("details", "");
     raw.append(element("summary", "Raw evidence, IDs & component costs"), element("pre", JSON.stringify(result, null, 2)));
     content.append(raw);
-    $("#edge-export").href = `/api/export/edge.geojson?${new URLSearchParams({ id, scenario: scenario() })}`;
+    $("#edge-export").href = `/api/export/edge.geojson?${query}`;
     $("#flag-note").value = "";
     $("#flag-status").textContent = "Flags are local observations. They do not silently edit routing data.";
     updateFamiliarButton();
@@ -307,7 +348,9 @@ function showSources() {
   const note = element("div", "", "method-note");
   [
     `OSM snapshot: ${manifest.osm_source_timestamp}. ${manifest.graph_audit.nodes.toLocaleString()} graph nodes, including ${manifest.graph_audit.derived_sampling_nodes.toLocaleString()} derived sampling points. ${manifest.graph_audit.directed_edges.toLocaleString()} directed edges.`,
-    "A* minimizes physical seconds multiplied by (1 + 0.40 × reported history + 0.15 × lighting support + 0.25 × surface cue + 0.20 × unfamiliarity). All terms are nonnegative. Day lighting contribution is zero.",
+    "A* minimizes physical seconds multiplied by (1 + 0.40 × history × (1 + N) + 0.15 × lighting × N + 0.25 × surface + 0.20 × unfamiliarity). N is the whole-route night factor. Daylight lighting contribution is exactly zero.",
+    "Automatic timing uses actual route coordinates, departure date and physical walking time. The strongest predicted twilight influence applies to every segment, including a daylight start. Solar elevation ramps from apparent sunset to civil dusk. A changed walk reaching stronger darkness receives conservative full-night weighting.",
+    "Full-night historical preference is twice the daytime contribution. This is an assistant-selected prototype preference, not evidence that crime doubles at night. Report timestamps do not establish occurrence-time patterns.",
     "The assistant selected these prototype coefficients before evaluating the cases. The founder required a combined route, real data, familiarity and unbiased inspection. This is not a calibrated safety model.",
     "History uses selected report categories in a two-year window, 180-day recency half-life and area density divided by 200, capped at 1. Unknown historical coverage uses 0.5. These choices need validation.",
     "Lighting support uses nearest inventory distance, with a conservative unknown floor. It cannot identify a dark or failed lamp. Current street condition remains unknown. Familiarity is inactive until a segment is explicitly marked.",
@@ -338,11 +381,15 @@ function showSources() {
   $("#sources-dialog").showModal();
 }
 
-/** Wire explicit UI actions and start with the public case and day scenario. */
+/** Start the public case with an explicit local departure and automatic timing. */
 async function initialize() {
+  $("#departure-at").value = localDepartureValue(new Date());
+  $("#departure-zone").textContent = `Your browser timezone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}. The result shows the selected UTC offset, including daylight saving.`;
+  updateDepartureControls();
   $("#route-form").addEventListener("submit", (event) => { event.preventDefault(); calculate(); });
   $("#case-select").addEventListener("change", () => { $("#private-tiles").checked = false; calculate(); });
-  document.querySelectorAll("input[name=scenario]").forEach((input) => input.addEventListener("change", () => calculate(false)));
+  document.querySelectorAll("input[name=scenario]").forEach((input) => input.addEventListener("change", () => { updateDepartureControls(); calculate(false); }));
+  $("#departure-at").addEventListener("change", () => calculate(false));
   $("#fit-route").addEventListener("click", fitRoute);
   $("#close-inspector").addEventListener("click", closeInspector);
   $("#mark-familiar").addEventListener("click", toggleFamiliar);

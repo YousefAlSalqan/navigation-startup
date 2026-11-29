@@ -57,7 +57,11 @@ A containing sidewalk polygon is evidence of inventory geometry. A miss is not p
 
 The founder requested familiarity-sensitive routing. This first build uses explicit known sampled segments, stored locally and expanded to both directions. Empty familiarity is inactive. Once active, `F=0` for known edges and `F=1` elsewhere. Time in the city does not automatically establish familiarity with a particular street. Familiarity never changes the underlying reported history or fixture records.
 
-The objective is `physical_seconds × (1 + 0.40H + 0.15L + 0.25S + 0.20F)`. Coefficients were declared before evaluating either case. They are prototype preference values. There is no percentage-safe score, prediction of assault, or ranking engineered to match the founder's expected result.
+The amended objective is `physical_seconds × (1 + 0.40H(1 + N) + 0.15LN + 0.25S + 0.20F)`. The four base coefficients were declared before evaluating either original case. The founder then required crime amplification at night and route-wide twilight influence. The assistant proposed a maximum 2x historical preference. These remain prototype preference values. There is no percentage-safe score, prediction of assault, or ranking engineered to match the founder's expected result.
+
+`N` is one fixed whole-route night factor from zero to one. Daylight has `N=0`, so lighting contributes exactly zero. Full night has `N=1`, so lighting uses its full inventory proxy and historical preference doubles. Twilight interpolates. Crime outside Cambridge coverage remains an unknown prior, including when amplified. Report dates cannot establish an occurrence-time crime pattern.
+
+The [trip-aware daylight method](trip-daylight.md) records solar boundaries, the predicted physical walk, conservative bounded rerouting, timezone/DST handling, sampling precision, source verification and all limitations. A predicted twilight portion influences the daylight portion too. The browser's manual day/night modes are explicit test overrides.
 
 ## Local products and refresh
 

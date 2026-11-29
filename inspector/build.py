@@ -187,6 +187,9 @@ def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), v
     if scenario not in {"day", "evening", "auto"}:
         raise ValueError("Scenario must be auto, day or evening")
     requested = scenario
+    departure = None
+    if requested == "auto" or departure_at is not None:
+        departure = parse_departure(departure_at)
     start, target = case["origin"]["point"], case["destination"]["point"]
     anchors = {"start_edge_id": case["origin"].get("edge_id"), "target_edge_id": case["destination"].get("edge_id")}
     started = time.perf_counter()
@@ -202,7 +205,6 @@ def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), v
     temporal = {"mode": "override", "night_factor": factor, "phase": "day" if factor == 0 else "night",
                 "scope": "whole route", "search_count": 1}
     if requested == "auto":
-        departure = parse_departure(departure_at)
         preview = route_daylight(route, departure)
         factor = preview["night_factor"]
         searches, fallback = 1, False
@@ -218,12 +220,9 @@ def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), v
             actual = route_daylight(route, departure)
         temporal = {**actual, "mode": "automatic", "sampled_night_factor": actual["night_factor"],
                     "sampled_phase": actual["phase"], "night_factor": factor,
-                    "phase": "day" if factor == 0 else "night" if factor == 1 else "twilight",
+                    "phase": {0: "day", 1: "night"}.get(factor, "twilight"),
                     "preview_arrival_utc": preview["arrival_utc"], "preview_night_factor": preview["night_factor"],
                     "conservative_full_night_fallback": fallback, "search_count": searches}
-    elif departure_at is not None:
-        # A provided timestamp must still be valid, even in a manual override.
-        parse_departure(departure_at)
     scenario = "day" if factor == 0 else "evening"
     cost = lambda edge: evidence.cost(edge, scenario, known_edges, night_factor=factor)
     route["search_ms"] = round((time.perf_counter() - started) * 1000, 2)

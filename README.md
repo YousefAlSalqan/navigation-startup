@@ -26,7 +26,7 @@ If the service is already running, open the URL instead of starting another copy
 
 ## Inspect the first journeys
 
-1. Choose **Central Square to the Esplanade** in the day scenario. The route follows the represented Mass Ave / Harvard Bridge access and connected ramp to a ground park path.
+1. Choose **Central Square to the Esplanade**, automatic timing and your departure time. A wholly daylight walk has zero lighting cost. If it reaches twilight, the strongest predicted influence applies to every segment. **Day test** and **Night test** retain explicit comparison overrides.
 2. Toggle graph, nodes/sampling points, reporting areas, fixtures and sidewalk layers. Click a route or graph segment, or use the keyboard segment list.
 3. Review source IDs, dates, raw attributes, unknowns and component costs. Mark a known segment familiar or save a local observation. Neither rewrites source evidence.
 4. Export route GeoJSON, per-part CSV, a bounded graph/source layer, selected-edge evidence or the source manifest. Layer exports retain direction/IDs and report truncation. Residential exports and screenshots may reveal the local origin. Keep them local.
@@ -67,6 +67,7 @@ The builder requires one exact normalized primary-entrance match in official add
 | [Data method](docs/data-method.md) | Sources, area aggregation, lighting/surface limits, coefficients, licensing and reproduction. |
 | [First public case](docs/cases/01-central-esplanade.md) | Actual input, endpoint, selection, measured output, corrections and field-check priorities. |
 | [Second route test](docs/cases/02-route-sensitivity.md) | Actual day/evening path change, public geometry, component costs, rejected sidewalk-only candidate and ranking limits. |
+| [Trip-aware twilight](docs/trip-daylight.md) | Location/date/time-based solar context, whole-route influence, proposed night crime multiplier, conservative rerouting and timezone behavior. |
 | [Development ledger](docs/development-log.md) | Detailed checkpoints, validation evidence and rulings. [Source manifest](data/source-manifest.json) records hashes and counts. |
 
 The graph has **101,531 nodes and 227,734 directed edges**, including **30,837 explicit sampling nodes** along original geometry. It preserves source connectivity and parallel ways. There is no inferred free-space navigation mesh. Source audits include 18,016 crime rows, 117 reporting polygons, 10,511 fixture records and 17,071 valid sidewalk polygons.

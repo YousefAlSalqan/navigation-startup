@@ -23,7 +23,8 @@
       <form id="route-form">
         <label for="case-select">Test journey</label>
         <select id="case-select" disabled><option>Loading real cases…</option></select>
-        <fieldset class="scenario"><legend>Frozen lighting context</legend><label><input type="radio" name="scenario" value="day" checked> Day</label><label><input type="radio" name="scenario" value="evening"> Evening</label></fieldset>
+        <fieldset class="scenario"><legend>Trip lighting context</legend><label><input type="radio" name="scenario" value="auto" checked> Automatic</label><label><input type="radio" name="scenario" value="day"> Day test</label><label><input type="radio" name="scenario" value="evening"> Night test</label></fieldset>
+        <div id="departure-controls"><label for="departure-at">Departure time</label><input id="departure-at" type="datetime-local" required step="60" min="1900-01-01T00:00" max="2100-12-31T23:59"><p id="departure-zone" class="caption"></p></div>
         <div id="private-tile-control" hidden><label><input id="private-tiles" type="checkbox"> Load external basemap for this private view</label><p class="caption">Optional. The tile provider receives the viewed map area and your IP address. Local graph and evidence work without it.</p></div>
         <button class="primary" id="route-button" type="submit" disabled>Calculate recommendation <span aria-hidden="true">↗</span></button>
       </form>
@@ -32,6 +33,7 @@
         <div class="journey-points"><div><span class="point origin-point"></span><span id="origin-name"></span></div><div><span class="point destination-point"></span><span id="destination-name"></span></div></div>
         <div class="metrics"><div><strong id="route-minutes"></strong><span>physical walk estimate</span></div><div><strong id="route-distance"></strong><span>source graph distance</span></div></div>
         <p class="caption" id="snap-note"></p>
+        <p class="caption" id="temporal-note"></p>
         <div class="section-title"><h2>Why this route</h2><span class="small-tag">Experimental</span></div>
         <p class="caption">Preference costs below are seconds-equivalent. They are separate from walking time.</p>
         <dl id="cost-breakdown" class="costs"></dl>

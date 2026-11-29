@@ -35,7 +35,7 @@ button:active {
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible {
   outline:3px solid #db9a43;
   outline-offset:3px}
-button,select,textarea {
+button,select,textarea,#departure-at {
   border:1px solid var(--line);
   border-radius:7px}
 button {
@@ -145,7 +145,7 @@ h1 {
 label,legend {
   font-size:12px;
   font-weight:600}
-select,textarea {
+select,textarea,#departure-at {
   width:100%;
   background:white;
   color:var(--ink);
@@ -156,7 +156,8 @@ select {
   font-size:12px}
 .scenario {
   display:flex;
-  gap:24px;
+  flex-wrap:wrap;
+  gap:12px;
   border:0;
   margin:19px 0;
   padding:0}

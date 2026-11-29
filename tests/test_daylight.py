@@ -4,7 +4,7 @@ Boston sunset reference minutes are from the official NOAA calculator source,
 with a two-minute boundary allowance for the standard refraction convention.
 These checks concern the astronomical model, never measured street lighting.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import importlib
 import unittest
 
@@ -67,7 +67,7 @@ class DaylightTests(unittest.TestCase):
 
     def test_invalid_times_coordinates_and_trajectory_fail_explicitly(self):
         """Malformed context cannot silently become daylight or server-local time."""
-        for value in ("2026-12-21T16:05:00", "not-a-date", 123, True):
+        for value in ("2026-12-21T16:05:00", "not-a-date", "0001-01-01T00:00:00+14:00", "9999-12-31T23:59:00-01:00", 123, True):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 self.solar.parse_departure(value)
         instant = datetime(2026, 1, 1, tzinfo=timezone.utc)

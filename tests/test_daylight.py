@@ -65,9 +65,17 @@ class DaylightTests(unittest.TestCase):
         for instant, expected in cases:
             self.assertEqual(self.solar.route_daylight(route, self.solar.parse_departure(instant))["night_factor"], expected)
 
+    def test_supported_departure_can_walk_into_the_following_calendar_year(self):
+        """A valid final-minute departure must not fail on its derived arrival."""
+        point = [-71.1038, 42.3652]
+        route = {"geometry": [point, point], "parts": [{"seconds": 120}]}
+        context = self.solar.route_daylight(route, self.solar.parse_departure("2100-12-31T23:59:00Z"))
+        self.assertEqual(context["arrival_utc"], "2101-01-01T00:01:00+00:00")
+        self.assertEqual(context["night_factor"], 1)
+
     def test_invalid_times_coordinates_and_trajectory_fail_explicitly(self):
         """Malformed context cannot silently become daylight or server-local time."""
-        for value in ("2026-12-21T16:05:00", "not-a-date", "0001-01-01T00:00:00+14:00", "9999-12-31T23:59:00-01:00", 123, True):
+        for value in ("2026-12-21T16:05:00", "not-a-date", "2026-12-21T16:05:00-04:99", "2026-12-21T16:05:00+00:60", "", "0001-01-01T00:00:00+14:00", "9999-12-31T23:59:00-01:00", 123, True):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 self.solar.parse_departure(value)
         instant = datetime(2026, 1, 1, tzinfo=timezone.utc)

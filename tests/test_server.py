@@ -116,6 +116,32 @@ class ServerTests(unittest.TestCase):
         self.assertAlmostEqual(inspected["costs"]["historical"], 1.5 * day["historical"])
         self.assertEqual(inspected["costs"]["factors"]["night_factor"], 0.5)
         self.assertEqual(self.request("/api/edge?" + urlencode({"id": key, "scenario": "evening", "night_factor": "NaN"}))[0], 400)
+        self.assertEqual(self.request("/api/edge?" + urlencode({"id": key, "scenario": "evening", "night_factor": ""}))[0], 400)
+        self.assertEqual(self.request("/api/export/route.geojson?case_id=test&scenario=auto&departure_at=")[0], 400)
+
+    def test_exports_and_inspection_reject_changed_familiarity_context(self):
+        """A second tab cannot silently change the route snapshot being exported."""
+        payload = {"case_id": "test", "scenario": "auto", "departure_at": "2026-12-21T18:00:00-05:00"}
+        status, _, raw = self.request("/api/route", payload)
+        self.assertEqual(status, 200)
+        displayed = json.loads(raw)
+        self.assertIn("context_token", displayed)
+        query = {**payload, "context_token": displayed["context_token"]}
+        key = next(iter(self.store.graph.edges))
+        # Notes do not change routing preferences and must not invalidate a download.
+        self.request("/api/flags", {"edge_id": key, "note": "Snapshot consistency fixture"})
+        self.assertEqual(self.request("/api/export/route.geojson?" + urlencode(query))[0], 200)
+        self.request("/api/familiarity", {"known_edges": [key]})
+        try:
+            for endpoint in ("route.geojson", "segments.csv"):
+                status, _, raw = self.request("/api/export/" + endpoint + "?" + urlencode(query))
+                self.assertEqual(status, 409)
+                self.assertIn("Recalculate", json.loads(raw)["error"])
+            self.assertEqual(self.request("/api/edge?" + urlencode({"id": key, "scenario": "evening", "night_factor": 1, "context_token": displayed["context_token"]}))[0], 409)
+        finally:
+            self.request("/api/familiarity", {"known_edges": []})
+        with patch.dict(self.store.manifest, {"fixture": "changed accepted source semantics"}):
+            self.assertEqual(self.request("/api/export/route.geojson?" + urlencode(query))[0], 409)
 
     def test_invalid_profile_and_bbox_fail_without_state_changes(self):
         """Invalid input must neither broaden spatial scope nor persist unknown edge IDs."""

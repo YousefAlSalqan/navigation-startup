@@ -32,10 +32,10 @@
 
 **Interfaces:** `parse_departure(value) -> aware UTC datetime`, `solar_elevation(point, instant) -> degrees`, `route_daylight(route, departure) -> context dict`. Extend `Evidence.cost/breakdown` with keyword `night_factor=None`, preserving current positional callers.
 
-- [ ] Write and observe failing tests for full-night historical amplification, zero daylight lighting, intermediate factor contributions, invalid factors, solar location/season/offset behavior and a walk crossing twilight.
-- [ ] Implement NOAA/Meeus geometry with transparent constants, UTC normalization and input validation. Route geometry contains one vertex more than timed parts. Sample existing vertices, reporting the maximum step and first twilight sample honestly.
-- [ ] Make the whole-route scalar interpolate historical multiplier from 1 to 2 and lighting from 0 to full. Keep source records, surface and familiarity unchanged. Update model identity.
-- [ ] Run affected checks and the full suite. Commit the checked calculation/scoring unit with detailed intent and limits.
+- [x] Write and observe failing tests for full-night historical amplification, zero daylight lighting, intermediate factor contributions, invalid factors, solar location/season/offset behavior and a walk crossing twilight.
+- [x] Implement NOAA/Meeus geometry with transparent constants, UTC normalization and input validation. Route geometry contains one vertex more than timed parts. Sample existing vertices, reporting the maximum step and first twilight sample honestly.
+- [x] Make the whole-route scalar interpolate historical multiplier from 1 to 2 and lighting from 0 to full. Keep source records, surface and familiarity unchanged. Update model identity.
+- [x] Run affected checks and the full suite. Commit the checked calculation/scoring unit with detailed intent and limits.
 
 ## Task 2: bounded automatic routing and HTTP contracts
 
@@ -43,23 +43,23 @@
 
 **Interfaces:** Add optional `departure_at` to `route_case`, accept `scenario=auto`, return resolved `scenario` plus `requested_scenario` and `temporal`. Allow resolved `night_factor` in edge inspection/exports. Include daylight code in build validation.
 
-- [ ] Add failing integration tests using actual synthetic graph search. Pin a daylight baseline and a timed crossing whose initial segments also receive lighting/crime effects. Test the conservative fallback and malformed request handling.
-- [ ] Reuse the day search when factor is zero. Otherwise use a fixed factor in a second search. If its actual timed geometry implies a greater factor, use full night for a third and final search. Preserve A*/Dijkstra parity under that final fixed objective. This policy is conservative and is not a claim of global optimality across route-dependent temporal objectives.
-- [ ] Thread the effective factor through segment totals, edge inspection and exports. Never use report timestamps as incident occurrence times. Forced overrides are explicit and have no inferred departure time.
-- [ ] Run affected and full tests. Commit the checked orchestration/contracts.
+- [x] Add failing integration tests using actual synthetic graph search. Pin a daylight baseline and a timed crossing whose initial segments also receive lighting/crime effects. Test the conservative fallback and malformed request handling.
+- [x] Reuse the day search when factor is zero. Otherwise use a fixed factor in a second search. If its actual timed geometry implies a greater factor, use full night for a third and final search. Preserve A*/Dijkstra parity under that final fixed objective. This policy is conservative and is not a claim of global optimality across route-dependent temporal objectives.
+- [x] Thread the effective factor through segment totals, edge inspection and exports. Never use report timestamps as incident occurrence times. Forced overrides are explicit and have no inferred departure time.
+- [x] Run affected and full tests. Commit the checked orchestration/contracts.
 
 ## Task 3: departure controls and engineering record
 
 **Files:** Modify `web/index.html`, `web/app.js`, `web/styles.css` only if needed, `tests/browser-qa.cjs`, README, decisions, data method, code guide and development ledger.
 
-- [ ] Add automatic mode and a native departure datetime control, labelled with the browser's timezone. Convert to an explicit UTC instant, reject nonexistent local times rather than silently shifting them, and show the resolved departure and factor.
-- [ ] Preserve manual overrides and existing privacy/layer/review flows. Pin route/edge/export queries to the resolved context. Keep source layer visibility separate from routing factors.
-- [ ] Add browser checks for automatic default, deterministic daytime and twilight departures, whole-route costs and export/edge consistency. Run actual desktop and touch-mobile interactions.
-- [ ] Document all new functions and decisions, especially the 2x preference choice, continuous solar factor, bounded conservative rerouting, sampling precision and unverified physical conditions.
+- [x] Add automatic mode and a native departure datetime control, labelled with the browser's timezone. Convert to an explicit UTC instant, reject nonexistent local times rather than silently shifting them, and show the resolved departure and factor.
+- [x] Preserve manual overrides and existing privacy/layer/review flows. Pin route/edge/export queries to the resolved context. Keep source layer visibility separate from routing factors.
+- [x] Add browser checks for automatic default, deterministic daytime and twilight departures, whole-route costs and export/edge consistency. Run actual desktop and touch-mobile interactions.
+- [x] Document all new functions and decisions, especially the 2x preference choice, continuous solar factor, bounded conservative rerouting, sampling precision and unverified physical conditions.
 
 ## Task 4: real data replay, review and handoff
 
-- [ ] Rebuild from accepted cached sources without acquisition. Compare raw source, topology, case selection, private config and state fingerprints. Compare stable day outputs to the baseline. Record authorized evening/model changes.
-- [ ] Run the full unit/HTTP suite, JavaScript syntax checks, actual-data browser replay, A*/Dijkstra checks and public timed examples around seasonal twilight. Retain local evidence without exposing residential geometry.
-- [ ] Apply code-simplifier review to the changed scope, then obtain one fresh correctness/behavior review with the absolute baseline and skill references. Fix material findings and rerun affected checks.
-- [ ] Commit detailed changes, push the existing draft branch, restart only the verified owned local service and show the actual new behavior. No merge or cloud deployment.
+- [x] Rebuild from accepted cached sources without acquisition. Compare raw source, topology, case selection, private config and state fingerprints. Compare stable day outputs to the baseline. Record authorized evening/model changes.
+- [x] Run the full unit/HTTP suite, JavaScript syntax checks, actual-data browser replay, A*/Dijkstra checks and public timed examples around seasonal twilight. Retain local evidence without exposing residential geometry.
+- [x] Apply code-simplifier review to the changed scope, then obtain one fresh correctness/behavior review with the absolute baseline and skill references. Fix material findings and rerun affected checks.
+- [x] Commit detailed changes, push the existing draft branch, restart only the verified owned local service and show the actual new behavior. No merge or cloud deployment.

@@ -2,7 +2,7 @@
 
 This is a bounded, local research inspector. It builds one combined walking recommendation per selected case. The routing objective, source limitations and engineering provenance are part of its output. There is no hosted backend, database, account system, production deployment or calibrated pedestrian risk model.
 
-The [decision register](engineering-decisions.md) separates founder requirements U01–U10 from assistant choices E01–E23. The [data method](data-method.md) documents the actual evidence. The [first case](cases/01-central-esplanade.md) records the reproducible public journey and discovered corrections.
+The [decision register](engineering-decisions.md) separates founder requirements from assistant choices, including dated amendments after independent review and the whole-route twilight clarification. The [data method](data-method.md) documents the actual evidence. The [first case](cases/01-central-esplanade.md) records the reproducible public journey and discovered corrections.
 
 ## Data flow and ownership
 
@@ -48,7 +48,7 @@ Every module, class and function has an in-source docstring. The tables below ex
 | `inspector/evidence.py` | `Evidence.__init__` | Filter declared crime categories/date window, deduplicate report/category rows, aggregate to authoritative areas, and index inventories. Reject unmatched selected area codes and audit excluded non-area sidewalk geometries. |
 | `inspector/evidence.py` | `attach` | Match each physical segment midpoint to actual area geometry, nearest fixture and containing sidewalk polygon. Reuse the same evidence for reverse directions. Surface values are explicit OSM cues, while current condition remains unknown. |
 | `inspector/evidence.py` | `breakdown`, `cost` | Add the declared terms to physical time for one frozen scenario and known-edge set. Familiarity cannot rewrite source history or reduce the physical floor. |
-| `inspector/daylight.py` | `parse_departure` | Normalize explicit offset-aware ISO/datetime instants to UTC. Reject naive times, malformed values and years outside 1900–2100. Omitted automatic departure uses UTC now. |
+| `inspector/daylight.py` | `_utc_instant`, `parse_departure` | Normalize strict calendar ISO/datetime instants to UTC. Reject malformed offsets before Python can normalize them. Apply the 1900–2100 range to departures, allowing their derived walk to cross New Year. Omitted automatic departure uses UTC now. |
 | `inspector/daylight.py` | `solar_elevation` | Compute geometric solar-centre elevation from actual longitude/latitude and Julian centuries using NOAA/Meeus equations. Validate finite coordinate bounds and keep the apparent-sunset correction separate. |
 | `inspector/daylight.py` | `route_daylight` | Accumulate physical part times along route vertices, calculate the maximum twilight/night factor, and retain departure/arrival, first exposure sample and maximum sampling interval. One factor applies to the whole route. |
 | `inspector/evidence.py` | `to_dict`, `from_dict` | Store each physical evidence record once with edge references, then restore those references for serving. |
@@ -60,6 +60,7 @@ Every module, class and function has an in-source docstring. The tables below ex
 | `inspector/build.py` | `source_manifest`, `main` | Publish sanitized provenance and aggregate audits. Reuse graph cache only for matching OSM input hash/sampling limit. Build reports and write a final local completion marker covering every product. |
 | `inspector/server.py` | `safe_csv`, `parse_bbox`, `validate_build` | Escape spreadsheet triggers, bound spatial requests, and reject mixed/incomplete build products by hash. |
 | `inspector/server.py` | `Store.__init__`, `status`, `validate_edges` | Load verified products, prepare display indexes, expose local catalog/state, and validate profile IDs against the current snapshot. |
+| `inspector/server.py` | `StaleRouteContext`, `Store.context_token` | Bind accepted source/model semantics and the actual known-edge set to one consistency token. Changed source or familiarity rejects stale downloads/inspection with HTTP409. Notes alone do not invalidate it. The token is not authentication. |
 | `inspector/server.py` | `Store.route`, `edge` | Validate case/scenario and calculate a recommendation, or return a complete sampled source edge and raw associated evidence. Route partial-edge costs are retained in the route response. |
 | `inspector/server.py` | `Store.update_state` | Save explicit familiarity or a bounded note by graph revision. Retain read-only prior snapshots. Persist before committing in-memory state, then advance the revision. Locking protects the transaction. |
 | `inspector/server.py` | `Store.layer`, nested `intersects` | Use spatial candidates and exact bounding-box filtering. Return up to 12,000 viewport features with a visible truncation indicator. Display omission is never interpreted as source absence. |
@@ -94,7 +95,7 @@ The Dijkstra check shares the relaxation/path reconstruction core with A*. It in
 | --- | --- |
 | `scenario`, `element`, `api`, `status`, `mapNotice`, `acceptReview` | Read controls, create safe text nodes, call same-origin JSON and expose errors. Ignore stale local-state responses. Source values never enter `innerHTML`. |
 | `localDepartureValue`, `departureInstant`, `updateDepartureControls` | Manage the native local datetime input, reject DST-skipped times, convert to an explicit UTC instant and disable departure input for manual test overrides. Display the browser timezone and actual selected UTC offset. |
-| `edgeQuery` | Pin source-edge inspection and edge exports to the displayed route's resolved day/evening context and exact night factor. |
+| `edgeQuery`, `downloadRoute` | Pin inspection/downloads to the displayed route's consistency token and exact night factor. Fetch route/CSV downloads before creating local Blob links so stale-context errors are shown as a recalculate message. |
 | `applyBasemapPolicy`, `updateLayerExport` | Disable external tiles before private viewport changes unless explicitly enabled. Maintain a bounded, provenance-bearing graph/evidence layer export for the current view. |
 | `fitRoute`, `calculate`, `drawRoute`, `showSummary` | Fetch one recommendation, discard stale route responses, draw exact edge geometry and approach gaps, and expose separate costs/coverage/exports. |
 | `evidenceBlock`, `inspectEdge`, `closeInspector` | Show exact source/partial route evidence and invalidate delayed responses on selection, close or recalculation. A flag confirmation belongs to the submitted edge, even if selection changes before the response. |
@@ -106,21 +107,21 @@ The Dijkstra check shares the relaxation/path reconstruction core with A*. It in
 
 ## HTTP contract
 
-All API responses are JSON except the explicit CSV/GeoJSON exports. Errors are `{ "error": "description" }`. Invalid inputs return 400, an unavailable permitted path returns 409, disallowed Host/Origin return 403, missing resources return 404 and local persistence failure returns 507. Writes require `application/json` and a body from 1 to 1,000,000 bytes. No credentials or arbitrary path arguments are accepted by the API.
+All API responses are JSON except the explicit CSV/GeoJSON exports. Errors are `{ "error": "description" }`. Invalid inputs return 400. Unavailable permitted paths and stale supplied route contexts return 409. Disallowed Host/Origin return 403, missing resources return 404 and local persistence failure returns 507. Writes require `application/json` and a body from 1 to 1,000,000 bytes. No credentials or arbitrary path arguments are accepted by the API.
 
 | Method and path | Inputs | Output or effect |
 | --- | --- | --- |
 | GET `/api/status` | None | Local cases, sanitized source manifest, current state/revision and read-only prior snapshot observations. Private data remains on this loopback service. |
 | GET `/api/layers/<name>` | `bbox=west,south,east,north` | GeoJSON FeatureCollection plus `{returned,truncated,limit}` metadata. Names: graph, nodes, crime, lights, sidewalks, centerlines, park. Bounds stay in the documented local region. |
-| GET `/api/edge` | `id`, resolved `scenario`, optional `night_factor` | Full sampled edge, coordinates, evidence and current-profile costs at that factor. Reject invalid/nonfinite factors or positive daylight factors. |
-| POST `/api/route` | `case_id`, `scenario=auto/day/evening`, optional `known_edges`, `departure_at` | One recommendation plus resolved scenario, requested scenario and temporal context. Explicit departure must include a UTC offset. Automatic omission uses UTC now. Omitted scenario remains day for compatibility. |
+| GET `/api/edge` | `id`, resolved `scenario`, optional `night_factor`, `context_token` | Full sampled edge and costs at that factor. Invalid/nonfinite/empty factors fail. Supplied stale context returns409. |
+| POST `/api/route` | `case_id`, `scenario=auto/day/evening`, optional `known_edges`, `departure_at`, `context_token` | One recommendation plus resolved timing and a source/familiarity consistency token. ISO departure requires Z or valid +/-HH:MM. Automatic omission uses UTC now. Explicit blanks fail. Omitted scenario remains day for compatibility. |
 | POST `/api/familiarity` | `known_edges` | Replace local familiarity with validated current IDs. Expand physical reverse directions. Maximum 10,000 resulting IDs. Empty clears it. |
 | POST `/api/flags` | `edge_id`, `note` | Append an unverified local observation. Notes have 1–1,000 nonblank characters. Maximum 1,000 local flags. Flags do not silently change routing. |
-| GET `/api/export/route.geojson` | `case_id`, `scenario`, optional `departure_at` | Current-profile route with detailed temporal/component provenance. Browser automatic exports pin the displayed departure. Private exports contain residential geometry. |
-| GET `/api/export/segments.csv` | `case_id`, `scenario`, optional `departure_at` | Per-part physical values and matched temporal component costs. Source text is escaped against spreadsheet formula triggers. |
+| GET `/api/export/route.geojson` | `case_id`, `scenario`, optional `departure_at`, `context_token` | Route with temporal provenance. Browser exports pin departure and profile/source token. Changed context returns409 and asks for recalculation. Private exports contain residential geometry. |
+| GET `/api/export/segments.csv` | `case_id`, `scenario`, optional `departure_at`, `context_token` | Matching per-part costs under the same token gate. Source text is escaped against spreadsheet formula triggers. |
 | GET `/api/export/sources.json` | None | Sanitized public source manifest. No raw incident rows or residential configuration. |
 | GET `/api/export/layer.geojson` | `layer`, `bbox` | Bounded viewport geometry, IDs, directed edge records, source provenance and explicit truncation metadata. Not a claim that the capped subset is complete. |
-| GET `/api/export/edge.geojson` | `id`, resolved `scenario`, optional `night_factor` | Full sampled source geometry and evidence with complete-edge costs matching the route's resolved factor. |
+| GET `/api/export/edge.geojson` | `id`, resolved `scenario`, optional `night_factor`, `context_token` | Full sampled source geometry/evidence with matched factor/profile and stale-context rejection. |
 
 This service is development tooling. It is not hardened for Internet exposure. There are no raw-data filesystem routes. Public basemaps contact the external tile service. Private views use local graph/evidence by default, with explicit optional tile opt-in. Local OSM attribution stays visible. No tile prefetching or offline tile scraping is implemented.
 

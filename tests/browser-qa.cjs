@@ -19,6 +19,10 @@ const stateFile = path.join(root, ".local", `qa-review-${process.pid}.json`);
 const port = Number(process.env.NAV_INSPECTOR_QA_PORT || 8766);
 const base = `http://127.0.0.1:${port}`;
 const report = { started_utc: new Date().toISOString(), checks: [], console_errors: [], failed_requests: [], screenshots: [] };
+const expectedHttpFailures = new Set();
+report.expected_http_rejections = [];
+report.expected_validation_console = [];
+report.cancelled_tile_requests = [];
 
 /** Assert and retain a named observation in the replayable QA report. */
 function check(name, value) { assert.ok(value, name); report.checks.push(name); }
@@ -41,11 +45,21 @@ function startServer() {
 function observe(page) {
   page.on("pageerror", (error) => report.console_errors.push(error.message));
   page.on("console", (message) => {
-    if (message.type() === "error") report.console_errors.push(message.text());
+    if (message.type() === "error") {
+      if (expectedHttpFailures.has(message.location().url)) report.expected_validation_console.push(message.text());
+      else report.console_errors.push(message.text());
+    }
   });
-  page.on("requestfailed", (request) => report.failed_requests.push({ url: request.url(), failure: request.failure() }));
+  page.on("requestfailed", (request) => {
+    const entry = { url: request.url(), failure: request.failure() };
+    // Leaflet cancels obsolete image loads when zooming/removing private tiles.
+    // Keep those cancellations visible, while API failures and HTTP errors fail.
+    if (entry.url.startsWith("https://tile.openstreetmap.org/") && entry.failure?.errorText === "net::ERR_ABORTED") report.cancelled_tile_requests.push(entry);
+    else report.failed_requests.push(entry);
+  });
   page.on("response", (response) => {
-    if (response.status() >= 400) report.failed_requests.push({ url: response.url(), status: response.status() });
+    if (response.status() === 409 && expectedHttpFailures.has(response.url())) report.expected_http_rejections.push({ url: response.url(), status: 409 });
+    else if (response.status() >= 400) report.failed_requests.push({ url: response.url(), status: response.status() });
   });
 }
 
@@ -175,6 +189,18 @@ async function main() {
     const noon = await (await noonResponse).json();
     await routeReady(page);
     check("Automatic full-day walk has exactly zero lighting cost", noon.temporal.night_factor === 0 && noon.totals.lighting === 0);
+    check("Daylight summary does not call zero night influence zero daylight", await page.locator("#temporal-note").textContent().then(text => text.includes("Daylight throughout") && !text.includes("Daylight: 0")));
+    // Simulate another tab changing familiarity after this route was displayed.
+    await page.request.post(`${base}/api/familiarity`, { data: { known_edges: [noon.segments[0].base_id] } });
+    for (const selector of ["#geojson-export", "#csv-export"]) {
+      expectedHttpFailures.add(new URL(await page.locator(selector).getAttribute("href"), base).href);
+      const staleResponse = page.waitForResponse(response => response.url().includes("/api/export/") && response.status() === 409);
+      await page.locator(selector).click();
+      await staleResponse;
+      await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Recalculate"));
+      check(`${selector} rejects a changed profile visibly`, await page.locator("#status").textContent().then(text => text.includes("Recalculate")));
+    }
+    await page.request.post(`${base}/api/familiarity`, { data: { known_edges: [] } });
     // This wall time does not exist in New York due to the DST spring jump.
     await page.locator("#departure-at").fill("2027-03-14T02:30");
     await page.locator("#departure-at").dispatchEvent("change");

@@ -47,7 +47,25 @@ function updateDepartureControls() {
 
 /** Source-edge inspection uses the displayed route's already resolved factor. */
 function edgeQuery(id) {
-  return new URLSearchParams({ id, scenario: state.route.scenario, night_factor: state.route.temporal.night_factor });
+  return new URLSearchParams({ id, scenario: state.route.scenario, night_factor: state.route.temporal.night_factor, context_token: state.route.context_token });
+}
+
+/** Download matching results, exposing stale-source/profile failures in the UI. */
+async function downloadRoute(event) {
+  event.preventDefault();
+  const link = event.currentTarget;
+  try {
+    const response = await fetch(link.href);
+    if (!response.ok) throw new Error((await response.json()).error || "Could not download this journey.");
+    const url = URL.createObjectURL(await response.blob());
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = link.id === "csv-export" ? "local-segments.csv" : "local-route.geojson";
+    document.body.append(download);
+    download.click();
+    download.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { status(error.message, true); }
 }
 
 /** Create a safe text element, including for raw source attributes and flags. */
@@ -169,7 +187,8 @@ function showSummary(route) {
     const format = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "shortOffset" });
     timingText = `Depart ${format.format(new Date(timing.departure_utc))}. Arrive ${format.format(new Date(timing.arrival_utc))}. `;
   }
-  timingText += `${timing.phase === "day" ? "Daylight" : "Night influence"}: ${(timing.night_factor * 100).toFixed(1)}% across the whole route. Historical preference ${historyMultiplier.toFixed(2)}× daytime weight.`;
+  if (timing.phase === "day") timingText += "Daylight throughout. ";
+  timingText += `Night influence: ${(timing.night_factor * 100).toFixed(1)}% across the whole route. Historical preference ${historyMultiplier.toFixed(2)}× daytime weight.`;
   if (timing.conservative_full_night_fallback) timingText += " The changed walk reaches stronger darkness, so full night weighting is used conservatively.";
   $("#temporal-note").textContent = timingText;
   const costs = $("#cost-breakdown");
@@ -191,7 +210,7 @@ function showSummary(route) {
     "Historical category density is not a per-person risk estimate. Sampling spacing is at most 20 m, while crime resolution remains the reporting area.",
     selectedCase.private ? "Pub selected by minimum walking distance among three verified candidates. The candidate list is not exhaustive. Private exports contain this local journey." : "Destination selected by distance among represented Esplanade boundary entries. Day and evening routing enabled for inspection. Current park access is unverified.",
   ].forEach((text) => coverage.append(element("p", text)));
-  const query = new URLSearchParams({ case_id: route.case_id, scenario: route.requested_scenario });
+  const query = new URLSearchParams({ case_id: route.case_id, scenario: route.requested_scenario, context_token: route.context_token });
   if (timing.mode === "automatic") query.set("departure_at", timing.departure_utc);
   $("#geojson-export").href = `/api/export/route.geojson?${query}`;
   $("#csv-export").href = `/api/export/segments.csv?${query}`;
@@ -390,6 +409,8 @@ async function initialize() {
   $("#case-select").addEventListener("change", () => { $("#private-tiles").checked = false; calculate(); });
   document.querySelectorAll("input[name=scenario]").forEach((input) => input.addEventListener("change", () => { updateDepartureControls(); calculate(false); }));
   $("#departure-at").addEventListener("change", () => calculate(false));
+  $("#geojson-export").addEventListener("click", downloadRoute);
+  $("#csv-export").addEventListener("click", downloadRoute);
   $("#fit-route").addEventListener("click", fitRoute);
   $("#close-inspector").addEventListener("click", closeInspector);
   $("#mark-familiar").addEventListener("click", toggleFamiliar);

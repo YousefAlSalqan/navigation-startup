@@ -18,7 +18,7 @@
     "warning": "Preference cost, not a probability of harm or measured safety score."
   },
   "calculation_code_sha256": {
-    "inspector/daylight.py": "3449e9cd155ad1457f980740a1b20ea4dff2cfcbb74a89eec73053f738379d6f",
+    "inspector/daylight.py": "f35f6eca046ce2fd2c1f2f17b82bb47055435b50f4d65d05e9c3cf8697099eff",
     "inspector/evidence.py": "1ae05e7ad8956e511e07bb3df3dd9446bd1cbab12e6cef337c4e10788268ef7c",
     "inspector/build.py": "ae3d6e7a8501a8e2023b315d74a927cab804d295a964bc2b8de4adaca4e6acb9"
   },

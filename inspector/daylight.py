@@ -12,22 +12,24 @@ https://www.weather.gov/fsd/twilight
 """
 from datetime import datetime, timedelta, timezone
 import math
+import re
 
 SUNSET_ELEVATION = -0.833
 CIVIL_DUSK_ELEVATION = -6.0
 
 
-def parse_departure(value):
-    """Normalize an explicit offset-aware instant, using UTC now only if omitted.
-
-    A naive timestamp cannot identify an unambiguous instant across time zones
-    and DST transitions. UTC conversion also makes equivalent offsets identical.
-    """
+def _utc_instant(value):
+    """Normalize strict calendar ISO input without constraining derived arrivals."""
     if value is None:
         return datetime.now(timezone.utc)
     if isinstance(value, str):
+        match = re.fullmatch(r"\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:[Zz]|[+-](?P<hours>\d{2}):(?P<minutes>\d{2}))", value, flags=re.ASCII)
+        if not match or match["hours"] is not None and (int(match["hours"]) > 23 or int(match["minutes"]) > 59):
+            raise ValueError("Departure must be an ISO calendar timestamp with Z or a valid +/-HH:MM offset")
+        if value[-1].upper() == "Z":
+            value = value[:-1] + "+00:00"
         try:
-            value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            value = datetime.fromisoformat(value)
         except ValueError as error:
             raise ValueError("Departure must be an ISO timestamp with a UTC offset") from error
     if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
@@ -36,6 +38,16 @@ def parse_departure(value):
         result = value.astimezone(timezone.utc)
     except OverflowError as error:
         raise ValueError("Departure is outside supported solar years") from error
+    return result
+
+
+def parse_departure(value):
+    """Validate departure years and normalize an explicit offset-aware instant.
+
+    A naive timestamp cannot identify an unambiguous instant across time zones
+    and DST transitions. Supported departures may finish in the following year.
+    """
+    result = _utc_instant(value)
     if not 1900 <= result.year <= 2100:
         raise ValueError("Solar context supports departure years 1900 through 2100")
     return result
@@ -53,7 +65,7 @@ def solar_elevation(point, instant):
             or any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in point)
             or not -180 <= point[0] <= 180 or not -90 <= point[1] <= 90):
         raise ValueError("Solar position requires finite longitude and latitude")
-    instant = parse_departure(instant)
+    instant = _utc_instant(instant)
     century = (instant.timestamp() / 86400 + 2440587.5 - 2451545.0) / 36525
     longitude = (280.46646 + century * (36000.76983 + century * 0.0003032)) % 360
     anomaly = math.radians(357.52911 + century * (35999.05029 - 0.0001537 * century))

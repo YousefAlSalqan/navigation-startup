@@ -12,13 +12,14 @@ from pathlib import Path
 import time
 
 from .acquire import RAW, ROOT, SOURCES, digest, save_json, verify_sources
+from .daylight import parse_departure, route_daylight
 from .evidence import Evidence, MODEL, collection
 from .geo import contains, distance
 from .graph import Edge, Graph, MAX_SEGMENT_M, NoPath
 
 BUILT = ROOT / ".local" / "built"
 AS_OF = "2026-11-28"
-BUILD_CODE = ("inspector/geo.py", "inspector/graph.py", "inspector/evidence.py", "inspector/build.py")
+BUILD_CODE = ("inspector/geo.py", "inspector/graph.py", "inspector/evidence.py", "inspector/daylight.py", "inspector/build.py")
 REQUIRED_SOURCES = (*SOURCES, "cambridge-crime", "dcr-lights-bounded", "osm-network")
 # A public street-corner reference, not the underground Central station centroid.
 CENTRAL = [-71.1038, 42.3652]
@@ -173,17 +174,58 @@ def build_cases(graph, osm, addresses):
     return cases, park
 
 
-def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), verify=False):
+def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), verify=False, departure_at=None):
     """Return one combined route, additive evidence totals and optional search check.
 
-    Physical ETA and preference cost remain different values. The diagnostic
-    time-only route is never exposed as a second user recommendation.
+    Automatic mode samples a preliminary daylight walk, then freezes its maximum
+    solar night factor over the whole recommendation. If rerouting encounters a
+    stronger factor, one final full-night search is conservative and terminates.
+    Each A* still has static edge costs. This policy does not claim the global
+    optimum of a route-dependent time-of-day objective. Manual modes remain
+    reproducible overrides. Physical ETA is separate from preference cost.
     """
-    cost = lambda edge: evidence.cost(edge, scenario, known_edges)
+    if scenario not in {"day", "evening", "auto"}:
+        raise ValueError("Scenario must be auto, day or evening")
+    requested = scenario
     start, target = case["origin"]["point"], case["destination"]["point"]
     anchors = {"start_edge_id": case["origin"].get("edge_id"), "target_edge_id": case["destination"].get("edge_id")}
     started = time.perf_counter()
-    route = graph.route_points(start, target, "combined", cost, **anchors)
+    factor = 0 if scenario in {"day", "auto"} else 1
+
+    def calculate(value):
+        """Keep one fixed nonnegative preference scalar throughout a search."""
+        context = "day" if value == 0 else "evening"
+        cost = lambda edge: evidence.cost(edge, context, known_edges, night_factor=value)
+        return graph.route_points(start, target, "combined", cost, **anchors)
+
+    route = calculate(factor)
+    temporal = {"mode": "override", "night_factor": factor, "phase": "day" if factor == 0 else "night",
+                "scope": "whole route", "search_count": 1}
+    if requested == "auto":
+        departure = parse_departure(departure_at)
+        preview = route_daylight(route, departure)
+        factor = preview["night_factor"]
+        searches, fallback = 1, False
+        if factor > 0:
+            route = calculate(factor)
+            searches += 1
+        actual = route_daylight(route, departure)
+        if actual["night_factor"] > factor + 1e-9:
+            # Never silently underweight a slower/different walk's later darkness.
+            factor, fallback = 1, True
+            route = calculate(factor)
+            searches += 1
+            actual = route_daylight(route, departure)
+        temporal = {**actual, "mode": "automatic", "sampled_night_factor": actual["night_factor"],
+                    "sampled_phase": actual["phase"], "night_factor": factor,
+                    "phase": "day" if factor == 0 else "night" if factor == 1 else "twilight",
+                    "preview_arrival_utc": preview["arrival_utc"], "preview_night_factor": preview["night_factor"],
+                    "conservative_full_night_fallback": fallback, "search_count": searches}
+    elif departure_at is not None:
+        # A provided timestamp must still be valid, even in a manual override.
+        parse_departure(departure_at)
+    scenario = "day" if factor == 0 else "evening"
+    cost = lambda edge: evidence.cost(edge, scenario, known_edges, night_factor=factor)
     route["search_ms"] = round((time.perf_counter() - started) * 1000, 2)
     totals = defaultdict(float)
     coverage = defaultdict(float)
@@ -191,7 +233,7 @@ def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), v
     for part in route["parts"]:
         base = graph.edges[part["base_id"]]
         edge = Edge(part["id"], base.u, base.v, base.way_id, part["length_m"], part["seconds"], base.tags, base.id)
-        breakdown, record = evidence.breakdown(edge, scenario, known_edges), evidence.records[base.id]
+        breakdown, record = evidence.breakdown(edge, scenario, known_edges, night_factor=factor), evidence.records[base.id]
         for key, value in breakdown.items():
             if key != "factors":
                 totals[key] += value
@@ -201,7 +243,8 @@ def route_case(graph, evidence, case, scenario="day", known_edges=frozenset(), v
         coverage["surface_tag_m"] += length if record["surface"]["osm_surface"] != "unknown" else 0
         coverage["explicit_pedestrian_m"] += length if record["topology"]["kind"] == "explicit pedestrian way" else 0
         segment_rows.append({**part, "name": base.tags.get("name", "Unnamed " + base.tags.get("highway", "way")), "way_id": base.way_id, "costs": breakdown})
-    route.update({"case_id": case["id"], "scenario": scenario, "totals": dict(totals), "coverage": dict(coverage), "segments": segment_rows,
+    route.update({"case_id": case["id"], "scenario": scenario, "requested_scenario": requested, "temporal": temporal,
+                  "totals": dict(totals), "coverage": dict(coverage), "segments": segment_rows,
                   "familiarity_active": bool(known_edges), "known_edge_count": len(known_edges), "model": MODEL,
                   "notice": "Experimental evidence-weighted walking preference. Not a safety prediction. Endpoint snap approaches and current conditions need field verification."})
     if verify:

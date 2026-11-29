@@ -14,6 +14,7 @@ from inspector.evidence import Evidence, collection
 from inspector.geo import SpatialIndex, coordinate_bounds
 from inspector.graph import Graph
 from inspector.acquire import digest, save_json
+from inspector.build import BUILD_CODE
 from inspector.server import MAX_BODY, Store, make_handler, parse_bbox, safe_csv, validate_build
 
 
@@ -89,6 +90,33 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("'=UNTRUSTED()", body.decode("utf-8-sig"))
 
+    def test_automatic_route_uses_explicit_instant_and_exports_the_same_context(self):
+        """Catch losing departure/factor at the HTTP boundary or export link."""
+        payload = {"case_id": "test", "scenario": "auto", "departure_at": "2026-12-21T18:00:00-05:00"}
+        status, _, raw = self.request("/api/route", payload)
+        self.assertEqual(status, 200)
+        route = json.loads(raw)
+        self.assertEqual(route["temporal"]["night_factor"], 1)
+        self.assertEqual(route["temporal"]["departure_utc"], "2026-12-21T23:00:00+00:00")
+        status, _, raw = self.request("/api/export/route.geojson?" + urlencode(payload))
+        self.assertEqual(status, 200)
+        exported = json.loads(raw)["features"][0]["properties"]
+        self.assertEqual(exported["cost"], route["cost"])
+        self.assertEqual(exported["temporal"], route["temporal"])
+        for invalid in ("2026-12-21T18:00:00", "not-a-date", 123):
+            self.assertEqual(self.request("/api/route", {**payload, "departure_at": invalid})[0], 400)
+
+    def test_edge_inspection_retains_twilight_factor_and_rejects_invalid_factor(self):
+        """Catch inspecting a twilight route using forced full-night component costs."""
+        key = next(iter(self.store.graph.edges))
+        status, _, raw = self.request("/api/edge?" + urlencode({"id": key, "scenario": "evening", "night_factor": 0.5}))
+        self.assertEqual(status, 200)
+        inspected = json.loads(raw)
+        day = self.store.evidence.breakdown(self.store.graph.edges[key], "day")
+        self.assertAlmostEqual(inspected["costs"]["historical"], 1.5 * day["historical"])
+        self.assertEqual(inspected["costs"]["factors"]["night_factor"], 0.5)
+        self.assertEqual(self.request("/api/edge?" + urlencode({"id": key, "scenario": "evening", "night_factor": "NaN"}))[0], 400)
+
     def test_invalid_profile_and_bbox_fail_without_state_changes(self):
         """Invalid input must neither broaden spatial scope nor persist unknown edge IDs."""
         before = json.dumps(self.store.state)
@@ -142,7 +170,7 @@ class ServerTests(unittest.TestCase):
                 save_json(built / name, {"fixture": name})
                 products[name] = digest(built / name)
             code = {}
-            for name in ("inspector/geo.py", "inspector/graph.py", "inspector/evidence.py", "inspector/build.py"):
+            for name in BUILD_CODE:
                 path = root / name
                 path.parent.mkdir(exist_ok=True)
                 path.write_text("fixture source", encoding="utf-8")

@@ -1,5 +1,5 @@
 {
-  "built_utc": "2026-11-29T00:32:44.102757+00:00",
+  "built_utc": "2026-11-29T22:07:30.405666+00:00",
   "as_of": "2026-11-28",
   "osm_source_timestamp": "2026-11-27T21:21:21Z",
   "osm_pbf_sha256": "238d41eca99b67cb5ff189173bf2b60912b6578a502a43ab3d570133b4294faa",
@@ -203,7 +203,7 @@
     "crime_latest_report": "2026-10-31T23:29:00.000"
   },
   "model": {
-    "version": "experimental-0.1",
+    "version": "experimental-0.2",
     "coefficients": {
       "historical": 0.4,
       "lighting": 0.15,
@@ -215,6 +215,8 @@
     "unknown_historical_prior": 0.5,
     "lighting_support_radius_m": 120,
     "unknown_surface_prior": 0.25,
+    "night_crime_multiplier": 2.0,
+    "temporal_policy": "Strongest predicted twilight/night factor applies to the whole route. Manual contexts are test overrides.",
     "warning": "Preference cost, not a probability of harm or measured safety score."
   },
   "park_policy": {

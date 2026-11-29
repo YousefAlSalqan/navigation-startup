@@ -83,22 +83,23 @@ class Store:
     def route(self, payload):
         """Calculate one recommendation against frozen evidence and a validated profile."""
         case_id, scenario = payload.get("case_id"), payload.get("scenario", "day")
-        if case_id not in self.cases or scenario not in {"day", "evening"}:
-            raise ValueError("Choose an available case and day or evening")
+        if case_id not in self.cases or scenario not in {"day", "evening", "auto"}:
+            raise ValueError("Choose an available case and auto, day or evening")
         with self.lock:
             saved = list(self.state["known_edges"])
         known = self.validate_edges(payload.get("known_edges", saved))
-        return route_case(self.graph, self.evidence, self.cases[case_id], scenario, known)
+        return route_case(self.graph, self.evidence, self.cases[case_id], scenario, known, departure_at=payload.get("departure_at"))
 
-    def edge(self, key, scenario):
-        """Return a directed edge, its raw OSM tags and all associated evidence."""
+    def edge(self, key, scenario, night_factor=None):
+        """Inspect an edge under the route's resolved context, including twilight."""
         if key not in self.graph.edges or scenario not in {"day", "evening"}:
             raise ValueError("Unknown edge or scenario")
         edge = self.graph.edges[key]
+        factor = None if night_factor is None else float(night_factor)
         with self.lock:
             known = set(self.state["known_edges"])
         return {"edge": asdict(edge), "geometry": [self.graph.nodes[edge.u], self.graph.nodes[edge.v]],
-                "evidence": self.evidence.records[key], "costs": self.evidence.breakdown(edge, scenario, known),
+                "evidence": self.evidence.records[key], "costs": self.evidence.breakdown(edge, scenario, known, night_factor=factor),
                 "source_snapshot": self.snapshot, "osm_source_sha256": self.osm_snapshot, "source_timestamp": self.manifest["osm_source_timestamp"]}
 
     def update_state(self, payload, kind):
@@ -246,7 +247,7 @@ def make_handler(store):
                 elif url.path.startswith("/api/layers/"):
                     self.reply(200, store.layer(url.path.rsplit("/", 1)[1], parse_bbox(query.get("bbox", "-71.135,42.345,-71.06,42.38"))))
                 elif url.path == "/api/edge":
-                    self.reply(200, store.edge(query.get("id"), query.get("scenario", "day")))
+                    self.reply(200, store.edge(query.get("id"), query.get("scenario", "day"), query.get("night_factor")))
                 elif url.path == "/api/export/route.geojson":
                     route = store.route(query)
                     feature = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": route["geometry"]}, "properties": {key: value for key, value in route.items() if key != "geometry"}}
@@ -266,7 +267,7 @@ def make_handler(store):
                     result["provenance"] = {"graph_revision": store.snapshot, "osm_source_sha256": store.osm_snapshot, "source_manifest": store.manifest, "scope": "bounded viewport subset, see meta.truncated"}
                     self.reply(200, result, "application/geo+json", "local-layer.geojson")
                 elif url.path == "/api/export/edge.geojson":
-                    result = store.edge(query.get("id"), query.get("scenario", "day"))
+                    result = store.edge(query.get("id"), query.get("scenario", "day"), query.get("night_factor"))
                     feature = {"type": "Feature", "geometry": {"type": "LineString", "coordinates": result["geometry"]}, "properties": {key: value for key, value in result.items() if key != "geometry"}}
                     self.reply(200, collection([feature]), "application/geo+json", "source-edge-evidence.geojson")
                 elif url.path == "/favicon.ico":

@@ -68,6 +68,7 @@ The builder requires one exact normalized primary-entrance match in official add
 | [First public case](docs/cases/01-central-esplanade.md) | Actual input, endpoint, selection, measured output, corrections and field-check priorities. |
 | [Second route test](docs/cases/02-route-sensitivity.md) | Actual day/evening path change, public geometry, component costs, rejected sidewalk-only candidate and ranking limits. |
 | [Trip-aware twilight](docs/trip-daylight.md) | Location/date/time-based solar context, whole-route influence, proposed night crime multiplier, conservative rerouting and timezone behavior. |
+| [Why the Central route stays the same](docs/cases/04-central-calculation-explained.md) | Actual displayed inputs, component arithmetic, time-only/detour comparisons, lighting-floor limits and the linear-interpolation explanation. |
 | [Development ledger](docs/development-log.md) | Detailed checkpoints, validation evidence and rulings. [Source manifest](data/source-manifest.json) records hashes and counts. |
 
 The graph has **101,531 nodes and 227,734 directed edges**, including **30,837 explicit sampling nodes** along original geometry. It preserves source connectivity and parallel ways. There is no inferred free-space navigation mesh. Source audits include 18,016 crime rows, 117 reporting polygons, 10,511 fixture records and 17,071 valid sidewalk polygons.

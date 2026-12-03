@@ -1,5 +1,9 @@
 # Navigation startup research
 
+Walking through a new city can feel confusing, even with a map.<br>
+This research explores a guide that could consider which streets you know and what they're like to walk on.<br>
+One idea is to show an unfamiliar shortcut next to a route that follows streets you already know.
+
 This project examines a Boston navigation startup based on *A Conversational, Objective-Switchable Navigation System*, white paper v0.2, dated August 15, 2026.
 
 **Current requirements: safety-aware walking routes, a distinct interface, and street preferences influenced by the user's familiarity.** The current decision is to inspect routing technologies before selecting an implementation. Station guidance remains a proposed part of the Boston MVP.

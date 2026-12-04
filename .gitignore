@@ -1,0 +1,7 @@
+# Local snapshots and residential test cases are deliberately outside public history.
+.local/
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+*.log

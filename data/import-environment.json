@@ -1,0 +1,37 @@
+{
+  "recorded_utc": "2026-11-28",
+  "platform": "Windows x86_64, CPython 3.12.14",
+  "scope": "Import-only. No third-party Python runtime dependencies in the service.",
+  "packages": [
+    {
+      "name": "osmium",
+      "version": "4.3.2",
+      "sha256": "3799c91ec427a3298302664179bde83b8fd96ca22dc68218b8d566056c841a71"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.3",
+      "sha256": "40b2ba91f0851aa864994b3c7022e4d96d09026717e6a72e44410d6fb3a74a13"
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "sha256": "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c"
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "sha256": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.11.20",
+      "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+    }
+  ]
+}

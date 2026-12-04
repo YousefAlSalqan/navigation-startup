@@ -1,0 +1,299 @@
+{
+  "case_id": "central-esplanade",
+  "implementation_revision": "61e1e34798c439ce19a9d7e474ce8e9627c63b06",
+  "model": "experimental-0.2",
+  "observed_browser_context": {
+    "scenario": "auto",
+    "departure_at": "2026-11-29T17:30:00-05:00",
+    "familiarity_active": false
+  },
+  "scenario_results": {
+    "day": {
+      "distance_m": 2032.5996032051462,
+      "seconds": 1451.8568594322473,
+      "cost": 1631.905472974401,
+      "totals": {
+        "walking": 1451.8568594322473,
+        "historical": 179.9233705756858,
+        "lighting": 0.0,
+        "surface": 0.12524296646766936,
+        "familiarity": 0.0,
+        "total": 1631.905472974401
+      },
+      "temporal": {
+        "mode": "override",
+        "night_factor": 0,
+        "phase": "day",
+        "scope": "whole route",
+        "search_count": 1
+      },
+      "coverage": {
+        "crime_area_m": 1666.0155576669324,
+        "light_within_40m_m": 2032.5996032051469,
+        "surface_tag_m": 2032.5996032051469,
+        "explicit_pedestrian_m": 1959.6275132265707
+      },
+      "verification": {
+        "dijkstra_cost": 1631.905472974401,
+        "cost_difference": 0.0,
+        "dijkstra_expanded": 39180,
+        "time_only_seconds": 1440.4709930701354,
+        "extra_physical_seconds": 11.385866362111983
+      },
+      "edges": 182
+    },
+    "twilight": {
+      "distance_m": 2032.5996032051462,
+      "seconds": 1451.8568594322473,
+      "cost": 1780.4289021219197,
+      "totals": {
+        "walking": 1451.8568594322473,
+        "historical": 269.9462152722455,
+        "lighting": 58.500584450959856,
+        "surface": 0.12524296646766936,
+        "familiarity": 0.0,
+        "total": 1780.4289021219197
+      },
+      "temporal": {
+        "departure_utc": "2026-11-29T21:05:00+00:00",
+        "arrival_utc": "2026-11-29T21:29:11.856859+00:00",
+        "night_factor": 0.5003399192029424,
+        "phase": "twilight",
+        "scope": "whole route",
+        "first_twilight_or_night_sample": {
+          "utc": "2026-11-29T21:13:31.989347+00:00",
+          "point": [
+            -71.0970165,
+            42.3615545
+          ],
+          "sun_elevation_degrees": -0.8545852694764742
+        },
+        "maximum_sample_interval_seconds": 14.036903592098922,
+        "sunset_elevation_degrees": -0.833,
+        "civil_dusk_elevation_degrees": -6.0,
+        "method": "NOAA/Meeus solar position at timed graph vertices; weather, shade and illumination unmeasured",
+        "mode": "automatic",
+        "sampled_night_factor": 0.5003399192029424,
+        "sampled_phase": "twilight",
+        "preview_arrival_utc": "2026-11-29T21:29:11.856859+00:00",
+        "preview_night_factor": 0.5003399192029424,
+        "conservative_full_night_fallback": false,
+        "search_count": 2
+      },
+      "coverage": {
+        "crime_area_m": 1666.0155576669324,
+        "light_within_40m_m": 2032.5996032051469,
+        "surface_tag_m": 2032.5996032051469,
+        "explicit_pedestrian_m": 1959.6275132265707
+      },
+      "verification": {
+        "dijkstra_cost": 1780.4289021219197,
+        "cost_difference": 0.0,
+        "dijkstra_expanded": 39975,
+        "time_only_seconds": 1440.4709930701354,
+        "extra_physical_seconds": 11.385866362111983
+      },
+      "edges": 182
+    },
+    "displayed-night": {
+      "distance_m": 2032.5996032051462,
+      "seconds": 1451.8568594322473,
+      "cost": 1928.750524602746,
+      "totals": {
+        "walking": 1451.8568594322473,
+        "historical": 359.8467411513716,
+        "lighting": 116.92168105265955,
+        "surface": 0.12524296646766936,
+        "familiarity": 0.0,
+        "total": 1928.750524602746
+      },
+      "temporal": {
+        "departure_utc": "2026-11-29T22:30:00+00:00",
+        "arrival_utc": "2026-11-29T22:54:11.856859+00:00",
+        "night_factor": 1,
+        "phase": "night",
+        "scope": "whole route",
+        "first_twilight_or_night_sample": {
+          "utc": "2026-11-29T22:30:00+00:00",
+          "point": [
+            -71.10373616483069,
+            42.365260680837004
+          ],
+          "sun_elevation_degrees": -13.852450917269419
+        },
+        "maximum_sample_interval_seconds": 14.036903592098922,
+        "sunset_elevation_degrees": -0.833,
+        "civil_dusk_elevation_degrees": -6.0,
+        "method": "NOAA/Meeus solar position at timed graph vertices; weather, shade and illumination unmeasured",
+        "mode": "automatic",
+        "sampled_night_factor": 1,
+        "sampled_phase": "night",
+        "preview_arrival_utc": "2026-11-29T22:54:11.856859+00:00",
+        "preview_night_factor": 1,
+        "conservative_full_night_fallback": false,
+        "search_count": 2
+      },
+      "coverage": {
+        "crime_area_m": 1666.0155576669324,
+        "light_within_40m_m": 2032.5996032051469,
+        "surface_tag_m": 2032.5996032051469,
+        "explicit_pedestrian_m": 1959.6275132265707
+      },
+      "verification": {
+        "dijkstra_cost": 1928.750524602746,
+        "cost_difference": 0.0,
+        "dijkstra_expanded": 40630,
+        "time_only_seconds": 1440.4709930701354,
+        "extra_physical_seconds": 11.385866362111983
+      },
+      "edges": 182
+    }
+  },
+  "historical_area_contributions": {
+    "501": {
+      "length_m": 184.38708138321522,
+      "seconds": 131.70505813086803,
+      "historical_day": 52.6820232523472,
+      "historical_night": 105.3640465046944,
+      "source_H": 1,
+      "selected_reports": 91
+    },
+    "411": {
+      "length_m": 216.44261626346648,
+      "seconds": 154.60186875961895,
+      "historical_day": 61.840747503847574,
+      "historical_night": 123.68149500769515,
+      "source_H": 1,
+      "selected_reports": 60
+    },
+    "408": {
+      "length_m": 323.7500900002263,
+      "seconds": 231.25006428587582,
+      "historical_day": 9.362397787904655,
+      "historical_night": 18.72479557580931,
+      "source_H": 0.10121508308350867,
+      "selected_reports": 4
+    },
+    "407": {
+      "length_m": 180.98687405219192,
+      "seconds": 129.27633860870853,
+      "historical_day": 0.0,
+      "historical_night": 0.0,
+      "source_H": 0.0,
+      "selected_reports": 0
+    },
+    "203": {
+      "length_m": 760.4488959678316,
+      "seconds": 543.1777828341658,
+      "historical_day": 3.6690526689842446,
+      "historical_night": 7.338105337968489,
+      "source_H": 0.016886978743129208,
+      "selected_reports": 2
+    },
+    "outside Cambridge coverage": {
+      "length_m": 366.5840455382146,
+      "seconds": 261.8457468130104,
+      "historical_day": 52.36914936260209,
+      "historical_night": 104.73829872520417,
+      "source_H": 0.5,
+      "selected_reports": null
+    }
+  },
+  "recommended": {
+    "distance_m": 2032.5996032051462,
+    "seconds": 1451.8568594322473,
+    "day_costs": {
+      "walking": 1451.8568594322473,
+      "historical": 179.9233705756858,
+      "lighting": 0.0,
+      "surface": 0.12524296646766936,
+      "familiarity": 0.0,
+      "total": 1631.905472974401
+    },
+    "night_costs": {
+      "walking": 1451.8568594322473,
+      "historical": 359.8467411513716,
+      "lighting": 116.92168105265955,
+      "surface": 0.12524296646766936,
+      "familiarity": 0.0,
+      "total": 1928.750524602746
+    },
+    "shared_with_recommendation_m": 2032.5996032051462,
+    "named_source_ways": {}
+  },
+  "time_only": {
+    "distance_m": 2016.6593902981895,
+    "seconds": 1440.4709930701354,
+    "day_costs": {
+      "walking": 1440.4709930701356,
+      "historical": 215.36076294088997,
+      "lighting": 0.0,
+      "surface": 0.7885429642360158,
+      "familiarity": 0.0,
+      "total": 1656.6202989752612
+    },
+    "night_costs": {
+      "walking": 1440.4709930701356,
+      "historical": 430.72152588177994,
+      "lighting": 115.91087017173754,
+      "surface": 0.7885429642360158,
+      "familiarity": 0.0,
+      "total": 1987.8919320878892
+    },
+    "shared_with_recommendation_m": 893.9644584880324,
+    "named_source_ways": {
+      "1092687153": "Massachusetts Avenue",
+      "1321779880": "Massachusetts Avenue",
+      "1264679770": "Massachusetts Avenue"
+    }
+  },
+  "time_only_maximum_sampled_offset_m": 27.56361996642178,
+  "constrained_no_harvard_bridge": {
+    "excluded_source_way_ids": [
+      "1115532803",
+      "29328400",
+      "826552798"
+    ],
+    "full_night_selected_path": {
+      "distance_m": 3740.7806196072047,
+      "seconds": 2696.064363062783,
+      "day_costs": {
+        "walking": 2696.064363062782,
+        "historical": 367.67753060024455,
+        "lighting": 0.0,
+        "surface": 6.580232697400158,
+        "familiarity": 0.0,
+        "total": 3070.322126360426
+      },
+      "night_costs": {
+        "walking": 2696.064363062782,
+        "historical": 735.3550612004891,
+        "lighting": 222.1788433004212,
+        "surface": 6.580232697400158,
+        "familiarity": 0.0,
+        "total": 3660.178500261092
+      },
+      "shared_with_recommendation_m": 107.41533633084661,
+      "named_source_ways": {
+        "591217345": "Pearl Street",
+        "1279401714": "Pearl Street",
+        "1539627499": "Dr. Paul Dudley White Path",
+        "1115824699": "Dr. Paul Dudley White Path"
+      }
+    },
+    "scope": "In-memory counterfactual, not an actual closure or unconstrained second-best route."
+  },
+  "lighting_decomposition": {
+    "uniform_inventory_floor_cost": 108.88926445741855,
+    "distance_varying_cost": 8.032416595241003
+  },
+  "astar": {
+    "start_to_target_distance_m": 1852.7108803748224,
+    "initial_heuristic_seconds": 926.3554401874112,
+    "day_expanded_nodes": 9313,
+    "night_expanded_nodes": 12324,
+    "night_dijkstra_expanded_nodes": 40630,
+    "night_dijkstra_cost_difference": 0.0
+  },
+  "warning": "Preference calculations on frozen source evidence, not measured safety or verified physical conditions."
+}
